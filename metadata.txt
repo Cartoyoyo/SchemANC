@@ -3,8 +3,16 @@ name=SchémANC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 supportsQt6=True
-description=Dessiner une filière d'assainissement non collectif dans QGIS : ouvrages et conduites accrochés, plan PDF, échange au format ouvert Flash-ANC.
-about=Réaliser un schéma de filière d'assainissement non collectif (ANC) clair et standardisé prend vite du temps. SchémANC simplifie ce travail, sur la base du modèle d'échange ouvert Flash-ANC.
+description=Draw on-site wastewater treatment systems (French ANC) in QGIS: snapped structures and pipes, PDF plan, exchange in the open Flash-ANC format.
+about=[English] SchémANC draws on-site wastewater treatment systems (septic systems, "ANC" in France) directly on the QGIS map, using standardised symbols and pipes. It is based on the open exchange model Flash-ANC.
+    - Library of 67 structures and 11 pipe types, with flow direction.
+    - Pipes snap to structures, follow them when moved and split when a structure is inserted. One Ctrl+Z undoes the whole action.
+    - French IGN basemaps (cadastre, aerial photo, Plan IGN); the municipality is found from the clicked point.
+    - Four states (assumed, seen, planned, out of service), one form per structure and per pipe, several systems in one GeoPackage.
+    - Scaled PDF plan, A4 landscape or portrait, with a legend limited to the types used.
+    - Flash-ANC 1.0 import and export (GML or GeoPackage). The land parcel, the comments and the name of the author are never exported.
+    The plan is an indicative diagram, not an as-built survey. Mainland France only; the interface is in French.
+    [Français] Réaliser un schéma de filière d'assainissement non collectif (ANC) clair et standardisé prend vite du temps. SchémANC simplifie ce travail, sur la base du modèle d'échange ouvert Flash-ANC.
     SPANC, bureaux d'études, constructeurs, installateurs : dessinez la filière sur la carte, imprimez-la, transmettez-la et tenez à jour l'inventaire de votre patrimoine ANC.
     - Bibliothèque métier : 67 ouvrages et 11 conduites, avec des symboles standardisés et le sens d'écoulement.
     - Dessin fluide : les conduites s'accrochent aux ouvrages, les suivent et se coupent quand vous insérez un ouvrage. Un seul Ctrl+Z annule tout le geste.
