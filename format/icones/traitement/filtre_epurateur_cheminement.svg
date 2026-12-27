@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
+  <path d="M10.00 18.00 L90.00 18.00 L90.00 82.00 L10.00 82.00 Z M14.00 22.00 L14.00 78.00 L86.00 78.00 L86.00 22.00 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M6.00 52.00 L12.00 52.00 L12.00 48.00 L6.00 48.00 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M88.00 52.00 L94.00 52.00 L94.00 48.00 L88.00 48.00 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M38.22 19.32 L22.22 61.32 L25.78 62.68 L41.78 20.68 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <circle cx="24.00" cy="62.00" r="1.90" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M64.22 19.32 L48.22 61.32 L51.78 62.68 L67.78 20.68 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <circle cx="50.00" cy="62.00" r="1.90" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M54.78 79.32 L38.78 37.32 L35.22 38.68 L51.22 80.68 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <circle cx="37.00" cy="38.00" r="1.90" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <path d="M80.78 79.32 L64.78 37.32 L61.22 38.68 L77.22 80.68 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+  <circle cx="63.00" cy="38.00" r="1.90" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
+</svg>

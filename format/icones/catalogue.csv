@@ -1,0 +1,102 @@
+﻿famille;table;code;libelle;classe_star_elec;code_septik;fichier;taille_m;entrees_sorties
+conduites;anc_canalisation;eaux_usees;Canalisation EU;Cheminement;canalisation_eu;;;
+conduites;anc_canalisation;eaux_pluviales;Canalisation EP;Cheminement;canalisation_ep;;;
+conduites;anc_canalisation;non_precise;Canalisation (sans précision);Cheminement;canalisation;;;
+conduites;anc_canalisation;tranchee_drainante;Tranchée drainante;Cheminement;tranchee_drainante;;;
+conduites;anc_canalisation;drain_ep;Drain EP;Cheminement;drain_ep;;;
+conduites;anc_canalisation;epandage_ep;Épandage EP;Cheminement;epandage_ep;;;
+conduites;anc_canalisation;tranchee_filtrante_traitement;Tranchée filtrante de traitement (épandage);;tranchee_filtrante_traitement;;;
+conduites;anc_canalisation;tranchee_filtrante;Tranchée filtrante;;tranchee_filtrante;;;
+conduites;anc_canalisation;ventilation;Conduite de ventilation;Cheminement;ventilation;;;
+conduites;anc_canalisation;gaine_electrique;Gaine électrique;Fourreau;gaine_electrique;;;
+conduites;anc_canalisation;gaine_alimentation;Gaine d'alimentation;Fourreau;gaine_alimentation;;;
+regard;anc_regard;visite;Regard;Regard;regard;regard/visite.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;controle;Regard de contrôle;Regard;regard_controle;regard/controle.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;repartition;Regard de répartition;Regard;regard_repartition;regard/repartition.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;bouclage;Regard de bouclage;Regard;regard_bouclage;regard/bouclage.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;collecte;Regard de collecte;Regard;regard_collecte;regard/collecte.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;prelevement;Regard de prélèvement;Regard;regard_prelevement;regard/prelevement.svg;1.5;E:6.0,50.0 S:94.0,50.0 R:50.0,6.0 R:50.0,94.0
+regard;anc_regard;te_visite;Té de visite;NoeudReseau;te_de_visite;regard/te_visite.svg;2.0;E:25.0,50.0 S:75.0,50.0 R:50.0,25.0 R:50.0,75.0
+regard;anc_regard;descente_toiture;Descente de toiture (DC);NoeudReseau;descente_toiture_regard;regard/descente_toiture.svg;2.0;S:50.0,50.0
+regard;anc_regard;siphon;Siphon;NoeudReseau;siphon;regard/siphon.svg;1.5;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;siphon_sol;Siphon de sol;NoeudReseau;siphon_de_sol;regard/siphon_sol.svg;1.5;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;grille;Grille / avaloir EP;NoeudReseau;grille_ep;regard/grille.svg;1.5;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;caniveau;Caniveau (grille à lamelles);Cheminement;caniveau;regard/caniveau.svg;3.51;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;collecteur_pluvial;Collecteur / caniveau pluvial;Cheminement;collecteur_pluvial;regard/collecteur_pluvial.svg;2.0;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;vanne;Vanne bidirectionnelle;NoeudReseau;vanne;regard/vanne.svg;1.5;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;pompe_relevage;Pompe de relevage;NoeudReseau;pompe_relevage;regard/pompe_relevage.svg;2.0;E:6.0,50.0 S:94.0,50.0
+regard;anc_regard;chasse_auget;Chasse à auget;Conteneur;chasse_a_auger;regard/chasse_auget.svg;2.66;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;rejet;Rejet;NoeudReseau;rejet;evacuation/rejet.svg;2.0;E:5.0,50.0
+evacuation;anc_evacuation;puits_infiltration;Puits d'infiltration;Conteneur;puits_infiltration;evacuation/puits_infiltration.svg;2.0;E:6.5,50.0 S:93.5,50.0
+evacuation;anc_evacuation;puits_perdu;Puits perdu;Conteneur;puits_perdu;evacuation/puits_perdu.svg;2.0;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;puits_pluvial;Puits perdu eaux pluviales;Conteneur;puits_perdu_ep;evacuation/puits_pluvial.svg;2.0;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;tranchees_infiltration;Tranchées d'infiltration;Conteneur;tranchees_infiltration;evacuation/tranchees_infiltration.svg;17.23;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;lit_infiltration;Lit d'infiltration;Conteneur;lit_infiltration;evacuation/lit_infiltration.svg;8.0;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;zone_infiltration;Zone d'infiltration;Conteneur;zone_infiltration;evacuation/zone_infiltration.svg;2.0;E:50.0,50.0
+evacuation;anc_evacuation;infiltration_graviers;Infiltration par graviers / galets;Conteneur;infiltration_graviers;evacuation/infiltration_graviers.svg;2.0;E:6.0,50.0 S:94.0,50.0
+evacuation;anc_evacuation;en_attente;Évacuation en attente;;evacuation_attente;evacuation/en_attente.svg;2.0;E:6.0,50.0 S:94.0,50.0
+ventilation;anc_ventilation;primaire;Ventilation primaire;NoeudReseau;ventilation_primaire;ventilation/primaire.svg;1.18;E:50.0,50.0
+ventilation;anc_ventilation;secondaire;Ventilation secondaire;NoeudReseau;ventilation_secondaire;ventilation/secondaire.svg;1.18;E:50.0,50.0
+ventilation;anc_ventilation;epandage_ou_autre;Ventilation (épandage ou autre);NoeudReseau;ventilation;ventilation/epandage_ou_autre.svg;1.18;E:50.0,50.0
+pretraitement;anc_pretraitement;fosse_toutes_eaux;Fosse toutes eaux (FTE);Conteneur;fte;pretraitement/fosse_toutes_eaux.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_toutes_eaux_prefiltre;FTE avec préfiltre incorporé;Conteneur;fte_prefiltre;pretraitement/fosse_toutes_eaux_prefiltre.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_toutes_eaux_decolloideur;FTE avec décolloïdeur;Conteneur;fte_decolloideur;pretraitement/fosse_toutes_eaux_decolloideur.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_septique;Fosse septique;Conteneur;fosse_septique;pretraitement/fosse_septique.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_etanche;Fosse étanche;Conteneur;fosse_etanche;pretraitement/fosse_etanche.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_artisanale;Fosse artisanale;Conteneur;fosse_artisanale;pretraitement/fosse_artisanale.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;fosse_non_precisee;Fosse (sans précision);Conteneur;fosse_generique;pretraitement/fosse_non_precisee.svg;4.0;E:5.9,50.0 S:94.1,50.0
+pretraitement;anc_pretraitement;decanteur_digesteur;Décanteur-digesteur;Conteneur;decanteur_digesteur;pretraitement/decanteur_digesteur.svg;4.0;E:6.0,50.0 S:94.0,50.0
+pretraitement;anc_pretraitement;bac_decantation;Bac de décantation;Conteneur;bac_decantation;pretraitement/bac_decantation.svg;3.0;E:6.0,50.0 S:94.0,50.0
+pretraitement;anc_pretraitement;bac_a_graisse;Bac à graisse;Conteneur;bac_a_graisse;pretraitement/bac_a_graisse.svg;4.0;E:14.0,50.0 S:86.0,50.0
+pretraitement;anc_pretraitement;debourbeur;Débourbeur;Conteneur;debourbeur;pretraitement/debourbeur.svg;4.0;E:6.0,50.0 S:94.0,50.0
+pretraitement;anc_pretraitement;separateur_hydrocarbure;Séparateur à hydrocarbures;Conteneur;separateur_hydrocarbure;pretraitement/separateur_hydrocarbure.svg;4.0;E:6.0,50.0 S:94.0,50.0
+pretraitement;anc_pretraitement;prefiltre;Préfiltre;Conteneur;prefiltre;pretraitement/prefiltre.svg;4.0;E:5.8,50.0 S:94.2,50.0
+pretraitement;anc_pretraitement;filtre_pouzzolane;Filtre à pouzzolane;Conteneur;filtre_pouzzolane;pretraitement/filtre_pouzzolane.svg;3.43;E:5.8,50.0 S:94.3,50.0
+pretraitement;anc_pretraitement;filtre_pra;Filtre « PRA »;Conteneur;filtre_pra;pretraitement/filtre_pra.svg;3.33;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;tranchees_epandage;Tranchées d'épandage;Conteneur;tranchees_d_epandage;traitement/tranchees_epandage.svg;17.23;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;lit_epandage;Lit d'épandage;Conteneur;lit_epandage;traitement/lit_epandage.svg;8.0;E:6.0,50.0 S:94.1,50.0
+traitement;anc_traitement;epandage_non_precise;Épandage;Conteneur;epandage;traitement/epandage_non_precise.svg;17.05;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;filtre_sable_vertical_draine;Filtre à sable vertical drainé (FSVD);Conteneur;fsvd;traitement/filtre_sable_vertical_draine.svg;8.0;E:5.0,50.0 S:95.0,50.0
+traitement;anc_traitement;filtre_sable_vertical_non_draine;Filtre à sable vertical non drainé (FSVND);Conteneur;fsvnd;traitement/filtre_sable_vertical_non_draine.svg;8.0;E:5.0,50.0 S:94.0,50.0
+traitement;anc_traitement;filtre_sable_horizontal_draine;Filtre à sable horizontal drainé (FSHD);Conteneur;fshd;traitement/filtre_sable_horizontal_draine.svg;8.0;E:5.8,50.0 S:94.0,50.0
+traitement;anc_traitement;filtre_sable_horizontal;Filtre à sable horizontal (FSH);Conteneur;fsh;traitement/filtre_sable_horizontal.svg;8.0;E:5.8,50.0 S:94.2,50.0
+traitement;anc_traitement;filtre_sable_septodiffuseurs;Filtre à sable par septodiffuseurs;Conteneur;filtre_sable_septodiffuseurs;traitement/filtre_sable_septodiffuseurs.svg;8.0;E:5.8,50.0 S:94.2,50.0
+traitement;anc_traitement;septodiffuseurs;Septodiffuseurs;Conteneur;septodiffuseurs;traitement/septodiffuseurs.svg;4.0;E:8.0,50.0 S:92.0,50.0
+traitement;anc_traitement;filtre_zeolite;Filtre à zéolite;Conteneur;filtre_zeolite;traitement/filtre_zeolite.svg;8.0;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;tertre_draine;Tertre drainé;Conteneur;tertre_draine;traitement/tertre_draine.svg;8.0;E:6.0,50.0 S:94.1,50.0
+traitement;anc_traitement;tertre_infiltration;Tertre non drainé / d'infiltration;Conteneur;tertre_non_draine;traitement/tertre_infiltration.svg;8.0;E:6.0,50.0
+traitement;anc_traitement;drains;Drains;Conteneur;drains;traitement/drains.svg;22.7;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;patte_d_araignee;Patte d'araignée;Conteneur;patte_d_araignee;traitement/patte_d_araignee.svg;22.72;E:94.0,50.0 S:6.0,50.0
+traitement;anc_traitement;filtre_epurateur;Filtre épurateur;Conteneur;filtre_epurateur;traitement/filtre_epurateur.svg;3.65;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;filtre_epurateur_cheminement;Filtre épurateur à cheminement;Conteneur;filtre_epurateur_cheminement;traitement/filtre_epurateur_cheminement.svg;3.21;E:5.9,50.0 S:94.2,50.0
+traitement;anc_traitement;filtre_bacterien;Filtre bactérien;Conteneur;filtre_bacterien;traitement/filtre_bacterien.svg;3.21;E:5.9,50.0 S:94.2,50.0
+traitement;anc_traitement;filtre_cheminement_lent;Filtre à cheminement lent;Conteneur;filtre_cheminement_lent;traitement/filtre_cheminement_lent.svg;3.44;E:6.0,50.0 S:94.0,50.0
+traitement;anc_traitement;plateau_bacterien;Plateau bactérien;Conteneur;plateau_bacterien;traitement/plateau_bacterien.svg;3.0;E:8.0,50.0 S:92.0,50.0
+traitement;anc_traitement;plateau_absorbant;Plateau absorbant;Conteneur;plateau_absorbant;traitement/plateau_absorbant.svg;5.67;E:5.0,50.0 S:94.0,50.0
+agree;anc_dispositif_agree;microstation;Micro-station;Conteneur + Materiel;micro_station;agree/microstation.svg;6.25;E:6.0,50.0 S:94.0,50.0
+agree;anc_dispositif_agree;filtre_compact;Filtre compact;Conteneur + Materiel;filtre_compact;agree/filtre_compact.svg;5.8;E:5.9,50.0 S:94.2,50.0
+agree;anc_dispositif_agree;filtre_coco;Filtre à coco;Conteneur + Materiel;filtre_coco;agree/filtre_coco.svg;5.8;E:5.9,50.0 S:94.1,50.0
+agree;anc_dispositif_agree;filtre_plante;Filtre planté;Conteneur + Materiel;filtre_plante;agree/filtre_plante.svg;8.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;habitation;Habitation;;habitation;environnement/habitation.svg;17.05;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;mobile_home;Mobil-home;;mobile_home;environnement/mobile_home.svg;10.64;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;puits;Puits;;puits;environnement/puits.svg;2.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;source;Source;;source;environnement/source.svg;1.7;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;mare;Mare;;mare;environnement/mare.svg;8.06;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;piscine;Piscine;;piscine;environnement/piscine.svg;10.07;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;citerne_ep;Citerne / récupération d'eau pluviale;;citerne_ep;environnement/citerne_ep.svg;1.73;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;reserve_d_eau;Réserve d'eau;;reserve_d_eau;environnement/reserve_d_eau.svg;2.39;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;retention_ep;Rétention EP;;retention_ep;environnement/retention_ep.svg;3.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;fosse_a_purin;Fosse à purin;;fosse_a_purin;environnement/fosse_a_purin.svg;3.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;aire_compostage;Aire de compostage;;aire_compostage;environnement/aire_compostage.svg;3.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;arbre;Arbre;;arbre;environnement/arbre.svg;4.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;wc;WC;;wc;environnement/wc.svg;1.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;wc_exterieur_chimique;WC extérieur / chimique;;wc_exterieur_chimique;environnement/wc_exterieur_chimique.svg;1.5;E:9.0,50.0 S:92.0,50.0
+environnement;anc_environnement;toilette_seche;Toilette sèche;;toilette_seche;environnement/toilette_seche.svg;1.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;douche;Douche;;douche;environnement/douche.svg;1.5;S:94.2,50.0
+environnement;anc_environnement;baignoire;Baignoire;;baignoire;environnement/baignoire.svg;1.93;S:94.2,50.0
+environnement;anc_environnement;sanibroyeur;Sanibroyeur;;sanibroyeur;environnement/sanibroyeur.svg;1.5;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;evier;Évier;;evier;environnement/evier.svg;2.0;S:50.0,76.5
+environnement;anc_environnement;lave_linge;Lave-linge;;lave_linge;environnement/lave_linge.svg;2.0;S:50.0,94.0
+environnement;anc_environnement;sens_ecoulement;Sens de l'écoulement;;sens_ecoulement;environnement/sens_ecoulement.svg;0.6;E:20.5,50.0 S:79.5,50.0
+environnement;anc_environnement;traces_eu;Traces EU;;traces_eu;environnement/traces_eu.svg;2.0;E:6.0,50.0 S:94.0,50.0
+environnement;anc_environnement;priorite;Priorité 1;;priorite;environnement/priorite.svg;2.0;E:6.0,50.0 S:94.0,50.0
