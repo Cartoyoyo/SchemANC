@@ -19,31 +19,30 @@
 
 ## À quoi ça sert
 
-**SchémANC est un plugin gratuit pour réaliser des schémas de filières d'assainissement non collectif (ANC) dans QGIS.** Il utilise le standard ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC), qui permet de transmettre son travail : celui qui reçoit la filière peut la reprendre, sans la redessiner ni ressaisir les données.
+**Réaliser un schéma de filière ANC clair, lisible et standardisé prend vite du temps. SchémANC simplifie ce travail.** C'est une extension QGIS gratuite et libre, basée sur le modèle d'échange ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC).
 
-**Son fonctionnement est simple.** Chaque ouvrage est un **symbole standardisé**, vu de dessus : fosse, regard, épandage, filtre, micro-station… Vous le posez sur la carte à sa place. Vous reliez ensuite les ouvrages par des **conduites**, tracées dans le sens de l'eau. La couleur et le motif du trait disent ce qui circule : rouge pour les eaux usées, bleu pour les eaux pluviales, gris pour la ventilation. Des flèches montrent le sens de l'eau, et chaque ouvrage a sa fiche.
+Que vous soyez **SPANC**, **bureau d'études**, **constructeur** ou **installateur**, vous dessinez directement sur la carte, dans un panneau à droite de QGIS. Le plugin sert à :
 
-Ces symboles et ces couleurs sont ceux de Flash-ANC. Tout le monde lit donc le même dessin, à l'écran comme sur le plan imprimé.
+- **créer** des schémas de filières d'assainissement non collectif ;
+- **imprimer** la filière sur une carte ;
+- **transmettre** votre travail à celui qui en a besoin, sans qu'il ait à le redessiner ;
+- **tenir à jour l'inventaire** de votre patrimoine ANC.
 
-| 1. Dessiner | 2. Décrire | 3. Imprimer | 4. Transmettre |
-|:---:|:---:|:---:|:---:|
-| Posez la fosse, les regards et l'épandage sur la carte, puis reliez-les par des conduites | Remplissez la fiche de chaque ouvrage : volume, matériau, année de pose… | Obtenez un plan PDF à l'échelle, avec sa légende | Exportez la filière au format Flash-ANC, en GML ou en GeoPackage |
+### Comment ça marche
 
-### Pour qui
+Chaque ouvrage est un **symbole standardisé**, vu de dessus, que vous posez sur la carte. Vous reliez les ouvrages par des **conduites**, tracées dans le sens de l'eau. La couleur et le motif du trait disent ce qui circule : rouge pour les eaux usées, bleu pour les eaux pluviales, gris pour la ventilation. Ces symboles sont ceux de Flash-ANC : tout le monde lit le même dessin, à l'écran comme sur le plan imprimé.
 
-| Vous êtes | Avec SchémANC, vous pouvez |
-|---|---|
-| **Bureau d'études, architecte** | Dessiner la filière projetée et l'envoyer au SPANC |
-| **Constructeur, installateur** | Dessiner ce qui vient d'être posé |
-| **SPANC, délégataire** | Dessiner l'installation existante et relire les filières reçues |
-| **Entretien, vidange** | Retrouver les ouvrages et compléter leur fiche |
+### Ce que fait le plugin
 
-### Ce qui vous fait gagner du temps
+- ✅ **Une bibliothèque métier complète :** 67 ouvrages (prétraitement, traitement, dispositifs agréés, regards, évacuation, ventilation) et 11 conduites, avec le sens d'écoulement. [Voir la liste](#ouvrages-et-conduites).
+- ✅ **Un dessin fluide :** les conduites s'accrochent aux entrées et aux sorties, ou en piquage sur une autre conduite. Elles suivent les ouvrages que vous déplacez ou tournez, et se coupent toutes seules quand vous insérez un ouvrage dessus. Un seul Ctrl+Z annule tout le geste.
+- ✅ **Les fonds de l'IGN :** cadastre, photo aérienne et Plan IGN s'ajoutent si le projet est vide. La commune est trouvée à partir du point cliqué.
+- ✅ **Suivi et fiches techniques :** quatre états (supposé, vu, projeté, hors service), une fiche pour chaque ouvrage et chaque conduite, et plusieurs filières dans un seul fichier GeoPackage. Tout ce que vous posez démarre en « Supposé ».
+- ✅ **Des dessins signés :** vous donnez une fois votre nom ou vos initiales, votre organisme et votre métier. SchémANC signe ensuite à votre place, avec la date.
+- ✅ **Un plan PDF à l'échelle :** en A4 paysage ou portrait, avec vos couches affichées dans QGIS, le nord, la barre d'échelle, la source des fonds et une légende limitée aux types présents.
+- ✅ **Échange et confidentialité :** import et export au format Flash-ANC 1.0, en GML ou en GeoPackage. La parcelle, les commentaires, le nom et les initiales ne sont jamais transmis à l'export.
 
-- **Les conduites suivent.** Déplacez une fosse ou un regard : ses conduites restent accrochées.
-- **Le dessin est signé tout seul.** Vous donnez une fois votre nom ou vos initiales, votre organisme et votre métier.
-- **Le sûr et le supposé sont séparés.** Tout ce que vous posez démarre en « Supposé ». Vous confirmez ensuite avec « Vu », « Projeté » ou « Hors service ».
-- **Vos données restent chez vous.** Le dessin est fait de couches QGIS normales, dans un fichier GeoPackage sur votre ordinateur.
+Il faut QGIS 3.44 ou plus récent, QGIS 4 compris, sans rien d'autre à installer. Le plan reste un **schéma indicatif** : il n'a pas la valeur d'un plan de récolement.
 
 ## En images
 
@@ -52,21 +51,6 @@ Ces symboles et ces couleurs sont ceux de Flash-ANC. Tout le monde lit donc le m
 | ![Palette des ouvrages](images/poser.png) | ![Liste des conduites](images/relier.png) |
 | **Relire une filière reçue** | **Imprimer le plan** |
 | ![Filière importée](images/importer.png) | ![Plan au format PDF](images/plan.png) |
-
-## Ce que fait le plugin
-
-- **67 ouvrages** en six familles : prétraitement, traitement, dispositifs agréés, regards, évacuation, ventilation. [Voir la liste](#ouvrages-et-conduites).
-- **11 conduites** : eaux usées, eaux pluviales, drains, tranchées, ventilation, gaines. Une flèche montre le sens de l'eau.
-- **Accroche** : les conduites se fixent aux entrées et aux sorties des ouvrages, ou en piquage sur une autre conduite.
-- **Pose sur une conduite** : elle est coupée en deux et chaque morceau est relié à l'ouvrage, comme le demande Flash-ANC.
-- **Suivi** : déplacer, tourner ou agrandir un ouvrage entraîne ses conduites.
-- **Annulation complète** : un seul Ctrl+Z défait tout le geste, l'ouvrage et ses conduites.
-- **Quatre états** : supposé (à la pose), vu, projeté, hors service.
-- **Fonds de l'IGN** : cadastre, photo aérienne et Plan IGN, ajoutés si le projet est vide.
-- **Commune trouvée toute seule**, à partir du point cliqué.
-- **Plan PDF** avec les couches affichées dans QGIS (photo aérienne, cadastre, vos données), chargées en arrière-plan, en A4, à l'échelle, avec le nord et une légende limitée aux types présents. La légende est à droite en paysage, en bas de page en portrait.
-- **Import et export** en GML et en GeoPackage.
-- **Plusieurs filières** dans le même fichier : une liste en haut du panneau passe de l'une à l'autre.
 
 ## Installation
 
@@ -216,4 +200,4 @@ It requires QGIS 3.44 or later, including QGIS 4. To install it, copy this repos
 - **Le code** est sous licence [GPL v3](LICENSE).
 - **Le format et les symboles** viennent de Flash-ANC, sous [Licence Ouverte Etalab 2.0](format/LICENCE_FLASH_ANC.md).
 
-Une erreur, une idée ? Ouvrez une [discussion](https://github.com/Cartoyoyo/SchemANC/issues).
+Les retours, les idées et les remontées de bugs sont les bienvenus : ouvrez une [discussion](https://github.com/Cartoyoyo/SchemANC/issues).

@@ -4,11 +4,15 @@ qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
 supportsQt6=True
 description=Dessiner une filière d'assainissement non collectif dans QGIS : ouvrages et conduites accrochés, plan PDF, échange au format ouvert Flash-ANC.
-about=SchémANC dessine une filière d'assainissement non collectif dans un panneau à droite de la carte.
-    Chaque ouvrage (fosse, regard, épandage, micro-station…) est un symbole standardisé que vous posez sur la carte. Vous reliez les ouvrages par des conduites, tracées dans le sens de l'eau : rouge pour les eaux usées, bleu pour les eaux pluviales, gris pour la ventilation. Elles restent accrochées quand vous déplacez un ouvrage.
-    Remplissez la fiche de chaque ouvrage, imprimez le plan en PDF et échangez la filière au format ouvert Flash-ANC (GML ou GeoPackage).
-    Pour les bureaux d'études, les entreprises et les SPANC.
-    Les fichiers sont des schémas indicatifs. L'export ne contient ni nom de personne ni parcelle.
+about=Réaliser un schéma de filière d'assainissement non collectif (ANC) clair et standardisé prend vite du temps. SchémANC simplifie ce travail, sur la base du modèle d'échange ouvert Flash-ANC.
+    SPANC, bureaux d'études, constructeurs, installateurs : dessinez la filière sur la carte, imprimez-la, transmettez-la et tenez à jour l'inventaire de votre patrimoine ANC.
+    - Bibliothèque métier : 67 ouvrages et 11 conduites, avec des symboles standardisés et le sens d'écoulement.
+    - Dessin fluide : les conduites s'accrochent aux ouvrages, les suivent et se coupent quand vous insérez un ouvrage. Un seul Ctrl+Z annule tout le geste.
+    - Fonds de l'IGN (cadastre, photo aérienne, Plan IGN) et commune trouvée à partir du point cliqué.
+    - Quatre états (supposé, vu, projeté, hors service), une fiche par ouvrage et par conduite, plusieurs filières dans un seul GeoPackage.
+    - Plan PDF à l'échelle, en A4 paysage ou portrait, avec une légende limitée aux types présents.
+    - Import et export Flash-ANC 1.0 (GML ou GeoPackage). La parcelle, les commentaires et le nom ne sont jamais transmis à l'export.
+    Le plan est un schéma indicatif, sans valeur de plan de récolement. France métropolitaine, interface en français.
     Code sous licence GPL v3. Le format et les symboles des ouvrages viennent de Flash-ANC 1.0 du 27/12/2026 (https://github.com/Cartoyoyo/Flash-ANC), sous Licence Ouverte Etalab 2.0.
 version=1.0
 author=Yoan Laloux

@@ -14,13 +14,14 @@ LINKEDIN = "https://www.linkedin.com/in/ylaloux/"
 LARGEUR = 580
 
 PRESENTATION = (
-    "SchémANC dessine une filière d'assainissement non collectif dans QGIS. "
-    "Chaque ouvrage est un symbole standardisé que vous posez sur la carte. Vous reliez les "
-    "ouvrages par des conduites : rouge pour les eaux usées, bleu pour les eaux pluviales, "
-    "gris pour la ventilation. Elles suivent les ouvrages que vous déplacez.",
-    "Le plugin produit un plan en PDF. Il échange aussi la filière au format ouvert "
+    "SchémANC sert à dessiner des filières d'assainissement non collectif sur la carte, à les "
+    "imprimer, à les transmettre et à tenir à jour l'inventaire de votre patrimoine ANC.",
+    "Chaque ouvrage est un symbole standardisé : il y en a 67. Vous les reliez par 11 types de "
+    "conduites, qui suivent les ouvrages que vous déplacez : rouge pour les eaux usées, bleu "
+    "pour les eaux pluviales, gris pour la ventilation.",
+    "Le plugin produit un plan PDF à l'échelle et échange la filière au format ouvert "
     "Flash-ANC, en GML ou en GeoPackage.",
-    "Il s'adresse aux bureaux d'études, aux entreprises et aux SPANC.",
+    "Il s'adresse aux SPANC, aux bureaux d'études, aux constructeurs et aux installateurs.",
 )
 A_SAVOIR = (
     "Les fichiers sont des schémas indicatifs.",
