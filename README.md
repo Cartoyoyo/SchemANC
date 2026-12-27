@@ -19,17 +19,27 @@
 
 ## À quoi ça sert
 
-SchémANC ajoute un panneau à droite de la carte de QGIS. Vous choisissez un ouvrage, vous cliquez sur la carte, il est posé. Vous reliez ensuite les ouvrages par des conduites, qui restent accrochées quand vous déplacez une fosse ou un regard.
+**SchémANC est un plugin gratuit pour réaliser des schémas de filières d'assainissement non collectif (ANC) dans QGIS.** Il utilise le standard ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC), qui permet de transmettre son travail : celui qui reçoit la filière peut la reprendre, sans la redessiner ni ressaisir les données.
 
-Le dessin est fait de couches QGIS normales, dans un fichier GeoPackage. Il s'imprime en PDF et s'échange au format ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC).
+| 1. Dessiner | 2. Décrire | 3. Imprimer | 4. Transmettre |
+|:---:|:---:|:---:|:---:|
+| Posez la fosse, les regards et l'épandage sur la carte, puis reliez-les par des conduites | Remplissez la fiche de chaque ouvrage : volume, matériau, année de pose… | Obtenez un plan PDF à l'échelle, avec sa légende | Exportez la filière au format Flash-ANC, en GML ou en GeoPackage |
 
-| Pour qui | Pour quoi faire |
+### Pour qui
+
+| Vous êtes | Avec SchémANC, vous pouvez |
 |---|---|
-| **Bureau d'études** | Dessiner la filière projetée et l'envoyer au SPANC |
+| **Bureau d'études, architecte** | Dessiner la filière projetée et l'envoyer au SPANC |
 | **Constructeur, installateur** | Dessiner ce qui vient d'être posé |
-| **SPANC** | Dessiner l'installation existante, relire les filières reçues |
+| **SPANC, délégataire** | Dessiner l'installation existante et relire les filières reçues |
+| **Entretien, vidange** | Retrouver les ouvrages et compléter leur fiche |
 
-SchémANC demande une seule fois votre nom ou vos initiales, votre organisme et votre métier : il signe ensuite vos dessins à votre place. Tout ce que vous posez démarre en « Supposé » : vous confirmez ensuite sur la fiche, avec « Vu », « Projeté » ou « Hors service ».
+### Ce qui vous fait gagner du temps
+
+- **Les conduites suivent.** Déplacez une fosse ou un regard : ses conduites restent accrochées.
+- **Le dessin est signé tout seul.** Vous donnez une fois votre nom ou vos initiales, votre organisme et votre métier.
+- **Le sûr et le supposé sont séparés.** Tout ce que vous posez démarre en « Supposé ». Vous confirmez ensuite avec « Vu », « Projeté » ou « Hors service ».
+- **Vos données restent chez vous.** Le dessin est fait de couches QGIS normales, dans un fichier GeoPackage sur votre ordinateur.
 
 ## En images
 
