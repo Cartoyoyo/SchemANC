@@ -14,14 +14,9 @@ LINKEDIN = "https://www.linkedin.com/in/ylaloux/"
 LARGEUR = 580
 
 PRESENTATION = (
-    "SchémANC sert à dessiner des filières d'assainissement non collectif sur la carte, à les "
-    "imprimer, à les transmettre et à tenir à jour l'inventaire de votre patrimoine ANC.",
-    "Chaque ouvrage est un symbole standardisé : il y en a 67. Vous les reliez par 11 types de "
-    "conduites, qui suivent les ouvrages que vous déplacez : rouge pour les eaux usées, bleu "
-    "pour les eaux pluviales, gris pour la ventilation.",
-    "Le plugin produit un plan PDF à l'échelle et échange la filière au format ouvert "
-    "Flash-ANC, en GML ou en GeoPackage.",
-    "Il s'adresse aux SPANC, aux bureaux d'études, aux constructeurs et aux installateurs.",
+    "SchémANC sert à dessiner des filières d'assainissement non collectif et à les imprimer.",
+    "La filière est représentée à l'aide de conduites et de symboles standardisés.",
+    "Le plugin produit un plan PDF à l'échelle et permet l'échange au format Flash-ANC, en GML.",
 )
 A_SAVOIR = (
     "Les fichiers sont des schémas indicatifs.",
