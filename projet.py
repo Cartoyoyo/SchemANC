@@ -147,15 +147,13 @@ def _ajouter_autour(fichier):
         couche = source = definition = ds = modele = None
     with _base(MODELE) as m, closing(sqlite3.connect(fichier)) as c, c:
         connues = set(c.execute("select liste, code from anc_liste_valeurs"))
-        presents = _champs(c, "anc_liste_valeurs")
-        cols = [l[1] for l in m.execute("pragma table_info(anc_liste_valeurs)") if l[1] != "fid" and l[1] in presents]
-        lignes = [l[2:] for l in m.execute("select liste, code, %s from anc_liste_valeurs order by fid" % ", ".join(cols)) if l[:2] not in connues]
-        c.executemany("insert into anc_liste_valeurs (%s) values (%s)" % (", ".join(cols), ", ".join("?" * len(cols))), lignes)
+        lignes = [l for l in m.execute("select liste, code, libelle, classe_star_elec, code_septik, icone from anc_liste_valeurs order by fid") if l[:2] not in connues]
+        c.executemany("insert into anc_liste_valeurs (liste, code, libelle, classe_star_elec, code_septik, icone) values (?, ?, ?, ?, ?, ?)", lignes)
         if c.execute("select 1 from sqlite_master where name = 'layer_styles'").fetchone():
-            cur = m.execute("select * from layer_styles where f_table_name = ?", (AUTOUR,))
-            ligne = dict(zip([d[0] for d in cur.description], cur.fetchone()))
-            del ligne["id"]
-            c.execute("insert into layer_styles (%s) values (%s)" % (", ".join(ligne), ", ".join("?" * len(ligne))), list(ligne.values()))
+            style = m.execute("select f_table_catalog, f_table_schema, f_table_name, f_geometry_column, styleName, styleQML, styleSLD, useAsDefault, description, owner, ui, update_time"
+                              " from layer_styles where f_table_name = ?", (AUTOUR,)).fetchone()
+            c.execute("insert into layer_styles (f_table_catalog, f_table_schema, f_table_name, f_geometry_column, styleName, styleQML, styleSLD, useAsDefault, description, owner, ui, update_time)"
+                      " values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", style)
 
 
 def mettre_a_niveau(chemin):

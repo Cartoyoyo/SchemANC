@@ -4,11 +4,11 @@
 Usage, avec le Python de QGIS :  python-qgis-ltr.bat gpkg_vers_gml.py entree.gpkg sortie.gml [producteur]
 Le GeoPackage est lu sans être modifié. La conversion refuse tout ce que la lecture du GML refuserait : toutes les erreurs sont affichées et aucun fichier n'est écrit.
 """
-import datetime, math, re, sys
+import datetime, html, math, re, sys
 from pathlib import Path
-from xml.sax.saxutils import escape, quoteattr
 
 VERSION = "1.0"
+class Refus(Exception): """Export refusé : le message dit pourquoi."""
 LISIBLES = ("0.3", "0.2", "0.1")   # versions plus anciennes que l'on sait encore lire ; la 1.0 ajoute des métiers à la 0.3 : la 0.2 ajoute anc_environnement, la 0.3 ajoute organisme et date_dessin, sur la filière et sur chaque objet
 NS = "https://github.com/Cartoyoyo/Flash-ANC/gml/" + VERSION
 XSD = "flash_anc.xsd"
@@ -71,7 +71,7 @@ def modele_lu(modele=None):
     if modele is None:
         ici = Path(__file__).resolve().parent
         modele = next((p for p in (ici.parent / "telechargement" / "flash_anc_modele.gpkg", ici / "flash_anc_modele.gpkg") if p.exists()), None)
-        assert modele, "modèle flash_anc_modele.gpkg introuvable"
+        if not modele: raise Refus("modèle flash_anc_modele.gpkg introuvable")
     ds = gdal.OpenEx(str(modele), gdal.OF_VECTOR | gdal.OF_READONLY); genre = {ogr.OFTInteger: int, ogr.OFTReal: float}; champs, listes = {}, {}
     for table in CLASSES:
         d = ds.GetLayerByName(table).GetLayerDefn(); champs[table] = {f.GetName(): (genre.get(f.GetType(), str), not f.IsNullable()) for f in (d.GetFieldDefn(k) for k in range(d.GetFieldCount()))}
@@ -180,7 +180,7 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None):
     for table, (classe, _c) in CLASSES.items():
         couche = ds.GetLayerByName(table)
         if couche is None:
-            assert table in RECENTES, "ce fichier n'est pas un GeoPackage Flash-ANC : la table %s manque" % table
+            if table not in RECENTES: raise Refus("ce fichier n'est pas un GeoPackage Flash-ANC : la table %s manque" % table)
             continue
         srs = couche.GetSpatialRef(); projection = srs.GetAuthorityCode(None) if srs else None
         for f in couche:
@@ -188,18 +188,18 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None):
             objets.append((table, i, v, g.Clone() if g else None, projection)); classes.append(classe)
             if table == "anc_contour": contours.setdefault(v.get("id_ouvrage"), []).append(nid(i))
     ko = controler(objets, champs, listes)
-    assert not ko, "export refusé, rien n'a été écrit :\n - " + "\n - ".join(ko)
+    if ko: raise Refus("export refusé, rien n'a été écrit :\n - " + "\n - ".join(ko))
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:anc="%s" xsi:schemaLocation="%s %s" gml:id="Flash-ANC">' % (NS, NS, XSD)]
     def ajoute(classe, i, corps): x.append('<gml:featureMember>\n <anc:%s gml:id="%s">\n%s\n </anc:%s>\n</gml:featureMember>' % (classe, i, "\n".join("  " + c for c in corps), classe))
-    ajoute("Metadonnees", "Metadonnees", ["<anc:DateCreation>%s</anc:DateCreation>" % (date or datetime.date.today().isoformat())] + (["<anc:Producteur>%s</anc:Producteur>" % escape(producteur)] if producteur else []) + ["<anc:VersionModele>%s</anc:VersionModele>" % VERSION, "<anc:SRS>EPSG:2154</anc:SRS>"])
+    ajoute("Metadonnees", "Metadonnees", ["<anc:DateCreation>%s</anc:DateCreation>" % (date or datetime.date.today().isoformat())] + (["<anc:Producteur>%s</anc:Producteur>" % html.escape(producteur, quote=False)] if producteur else []) + ["<anc:VersionModele>%s</anc:VersionModele>" % VERSION, "<anc:SRS>EPSG:2154</anc:SRS>"])
     liens = len(contours and [j for l in contours.values() for j in l])
     for (table, ident, v, g, _p), classe in zip(objets, classes):
         i, c, k = nid(ident), [], 0
         for champ in ordre([n for n in champs[table] if n in v]):   # seulement les champs du modèle : une colonne ajoutée par un logiciel ne sort jamais
             val = v[champ]
             if vide(val): continue
-            if champ in LIENS: liens += 1; k += 1; c.append("<anc:%s xlink:href=%s/>" % (LIENS[champ], quoteattr("#" + nid(str(val))))); continue
-            n, u = ELEMENTS[champ]; c.append("<anc:%s%s>%s</anc:%s>" % (n, ' uom="%s"' % u if u else "", escape(repr(val) if isinstance(val, float) else texte(val)), n))
+            if champ in LIENS: liens += 1; k += 1; c.append("<anc:%s xlink:href=\"%s\"/>" % (LIENS[champ], html.escape("#" + nid(str(val))))); continue
+            n, u = ELEMENTS[champ]; c.append("<anc:%s%s>%s</anc:%s>" % (n, ' uom="%s"' % u if u else "", html.escape(repr(val) if isinstance(val, float) else texte(val), quote=False), n))
         c[k:k] = ['<anc:geometriesupplementaire xlink:href="#%s"/>' % j for j in contours.get(ident, [])]
         nom = "Surface2D" if table == "anc_contour" else "Geometrie"
         c.append("<anc:%s>%s</anc:%s>" % (nom, geometrie(g, i + ".geom"), nom))
@@ -210,4 +210,4 @@ if __name__ == "__main__":
     if len(sys.argv) not in (3, 4): sys.exit(__doc__)
     if Path(sys.argv[2]).exists(): sys.exit("%s existe déjà : choisissez un autre nom" % sys.argv[2])
     try: print("%d objets, %d liens, %d parcelle(s) non transmise(s)" % convertir(*sys.argv[1:4]))
-    except AssertionError as x: sys.exit(str(x))
+    except Refus as x: sys.exit(str(x))

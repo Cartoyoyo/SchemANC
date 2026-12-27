@@ -6,8 +6,8 @@ Le GML est contrôlé en entier avant l'écriture. S'il y a une erreur, elles so
 Un fichier de sortie qui existe déjà n'est jamais remplacé.
 """
 import os, re, shutil, sys
-import xml.etree.ElementTree as ET
 from pathlib import Path
+from xml.parsers import expat
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gpkg_vers_gml as gv
 
@@ -19,6 +19,44 @@ LIEN = {n: c for c, n in gv.LIENS.items()}
 FORME = {"anc_canalisation": ("LineString", 2), "anc_contour": ("Polygon", 4)}
 
 class Erreurs(Exception): pass
+
+class Element:
+    """Un élément XML : nom « {adresse}nom », attributs, texte d'avant le premier enfant, enfants."""
+    def __init__(self, tag, attributs): self.tag, self.attributs, self.text, self.enfants = tag, attributs, None, []
+    def __iter__(self): return iter(self.enfants)
+    def __len__(self): return len(self.enfants)
+    def get(self, nom, defaut=None): return self.attributs.get(nom, defaut)
+    def findall(self, tag): return [e for e in self.enfants if e.tag == tag]
+    def find(self, *tags):
+        """Premier élément au bout du chemin, ou None."""
+        e = self
+        for tag in tags:
+            e = next((x for x in e.enfants if x.tag == tag), None)
+            if e is None: return None
+        return e
+    def iter(self, tag):
+        pile = [self]
+        while pile:
+            e = pile.pop()
+            if e.tag == tag: yield e
+            pile.extend(reversed(e.enfants))
+
+def analyser(brut):
+    """Lit le XML sans rien charger d'autre : un DOCTYPE ou une entité déclarée arrête la lecture (fichiers piégés)."""
+    nom = lambda n: "{" + n if "}" in n else n
+    p, pile, racine = expat.ParserCreate(namespace_separator="}"), [], []
+    def refuser(*_a): raise Erreurs(["DOCTYPE et entités XML refusés"])
+    def debut(n, attributs):
+        e = Element(nom(n), {nom(k): v for k, v in attributs.items()})
+        (pile[-1].enfants if pile else racine).append(e); pile.append(e)
+    def texte(t):
+        if not pile[-1].enfants: pile[-1].text = (pile[-1].text or "") + t
+    p.buffer_text = True
+    p.StartDoctypeDeclHandler = p.EntityDeclHandler = p.UnparsedEntityDeclHandler = p.ExternalEntityRefHandler = refuser
+    p.StartElementHandler, p.CharacterDataHandler = debut, texte
+    p.EndElementHandler = lambda _n: pile.pop()
+    p.Parse(brut, True)
+    return racine[0]
 
 def points(e):
     try: v = [gv.nombre(float, x) for x in (e.text or "").split()] if e is not None else []
@@ -33,7 +71,7 @@ def geometrie(e, table):
     if g.get("srsDimension", "2") != "2": raise ValueError("coordonnées en 2D attendues")
     if forme == "Polygon":
         if len(g.findall(GML + "exterior")) != 1: raise ValueError("un seul contour extérieur attendu")
-        suites = [points(a.find(GML + "LinearRing/" + GML + "posList")) for a in g.findall(GML + "exterior") + g.findall(GML + "interior")]
+        suites = [points(a.find(GML + "LinearRing", GML + "posList")) for a in g.findall(GML + "exterior") + g.findall(GML + "interior")]
     else: suites = [points(g.find(GML + ("pos" if forme == "Point" else "posList")))]
     x = gv.faute_points(table, suites)
     if x: raise ValueError(x)
@@ -49,8 +87,8 @@ def lire(entree, champs, listes):
     if b"\0" in brut: raise Erreurs(["le fichier n'est pas écrit en UTF-8"])
     ancienne = next((a for a in gv.LISIBLES if (gv.NS[:-len(gv.VERSION)] + a + '"').encode() in brut), None)   # fichier d'une version plus ancienne : même contenu, autre adresse
     if ancienne: brut = brut.replace((gv.NS[:-len(gv.VERSION)] + ancienne + '"').encode(), (gv.NS + '"').encode())
-    try: racine = ET.fromstring(brut)
-    except ET.ParseError as x: raise Erreurs(["XML illisible : %s" % x])
+    try: racine = analyser(brut)
+    except expat.ExpatError as x: raise Erreurs(["XML illisible : %s" % x])
     if racine.tag != GML + "FeatureCollection": raise Erreurs(["ce fichier n'est pas une collection GML 3.2"])
     ko, objets, table_de, contour_de, liens, entetes = [], [], {}, {}, [], 0
     for m in racine.iter(GML + "featureMember"):
@@ -58,7 +96,7 @@ def lire(entree, champs, listes):
             nom = o.tag.split("}")[-1]
             if not o.tag.startswith(ANC): ko.append("%s : objet qui n'appartient pas à Flash-ANC %s" % (nom, gv.VERSION)); continue
             if nom == "Metadonnees":
-                v = o.findtext(ANC + "VersionModele"); entetes += 1
+                v = getattr(o.find(ANC + "VersionModele"), "text", None); entetes += 1
                 if v != (ancienne or gv.VERSION): ko.append("version du modèle : %s, au lieu de %s" % (v, ancienne or gv.VERSION))
                 continue
             if nom not in TABLE: ko.append("%s : classe inconnue" % nom); continue

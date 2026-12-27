@@ -5,13 +5,13 @@ L'annulation de QGIS travaille couche par couche : elle ne peut pas défaire un 
 """
 import re
 
-from qgis.core import NULL, Qgis, QgsFeature, QgsField, QgsFeatureRequest, QgsGeometry, QgsPointXY
-from qgis.PyQt.QtCore import QMetaType, QObject, QVariant, pyqtSignal
+from qgis.core import NULL, QgsFeature, QgsField, QgsFeatureRequest, QgsGeometry, QgsPointXY
+from qgis.PyQt.QtCore import QMetaType, QObject, pyqtSignal
 
 from .catalogue import CONDUITE, CONTOUR, FILIERE, OUVRAGES, RECENTES, REDACTEUR, SIGNES, TABLES
 
 
-TEXTE = QMetaType.Type.QString if Qgis.QGIS_VERSION_INT >= 33800 else QVariant.String
+TEXTE = QMetaType.Type.QString
 
 
 class ErreurMagasin(Exception):
