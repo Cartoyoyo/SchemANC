@@ -15,8 +15,9 @@ LARGEUR = 580
 
 PRESENTATION = (
     "SchémANC dessine une filière d'assainissement non collectif dans QGIS. "
-    "Vous posez les ouvrages sur la carte, puis vous les reliez par des conduites. "
-    "Les conduites s'accrochent aux ouvrages et les suivent quand vous les déplacez.",
+    "Chaque ouvrage est un symbole standardisé que vous posez sur la carte. Vous reliez les "
+    "ouvrages par des conduites : rouge pour les eaux usées, bleu pour les eaux pluviales, "
+    "gris pour la ventilation. Elles suivent les ouvrages que vous déplacez.",
     "Le plugin produit un plan en PDF. Il échange aussi la filière au format ouvert "
     "Flash-ANC, en GML ou en GeoPackage.",
     "Il s'adresse aux bureaux d'études, aux entreprises et aux SPANC.",

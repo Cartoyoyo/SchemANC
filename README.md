@@ -21,6 +21,10 @@
 
 **SchémANC est un plugin gratuit pour réaliser des schémas de filières d'assainissement non collectif (ANC) dans QGIS.** Il utilise le standard ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC), qui permet de transmettre son travail : celui qui reçoit la filière peut la reprendre, sans la redessiner ni ressaisir les données.
 
+**Son fonctionnement est simple.** Chaque ouvrage est un **symbole standardisé**, vu de dessus : fosse, regard, épandage, filtre, micro-station… Vous le posez sur la carte à sa place. Vous reliez ensuite les ouvrages par des **conduites**, tracées dans le sens de l'eau. La couleur et le motif du trait disent ce qui circule : rouge pour les eaux usées, bleu pour les eaux pluviales, gris pour la ventilation. Des flèches montrent le sens de l'eau, et chaque ouvrage a sa fiche.
+
+Ces symboles et ces couleurs sont ceux de Flash-ANC. Tout le monde lit donc le même dessin, à l'écran comme sur le plan imprimé.
+
 | 1. Dessiner | 2. Décrire | 3. Imprimer | 4. Transmettre |
 |:---:|:---:|:---:|:---:|
 | Posez la fosse, les regards et l'épandage sur la carte, puis reliez-les par des conduites | Remplissez la fiche de chaque ouvrage : volume, matériau, année de pose… | Obtenez un plan PDF à l'échelle, avec sa légende | Exportez la filière au format Flash-ANC, en GML ou en GeoPackage |
