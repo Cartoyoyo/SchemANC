@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:anc="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" targetNamespace="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" elementFormDefault="qualified" version="1.0">
-<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Proposition de géostandard, pas un standard du CNIG. Structure inspirée de StaR-Elec v1.02 (CNIG). Révision du 30/12/2026.</documentation></annotation>
+<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Modèle géographique standardisé ouvert, pas un standard du CNIG. Structure inspirée de StaR-Elec v1.02 (CNIG). Révision du 30/12/2026.</documentation></annotation>
 <import namespace="http://www.opengis.net/gml/3.2" schemaLocation="http://schemas.opengis.net/gml/3.2.1/gml.xsd"/>
 <import namespace="http://www.w3.org/1999/xlink" schemaLocation="http://www.w3.org/1999/xlink.xsd"/>
 <simpleType name="NaturePlanValue"><restriction base="token">
