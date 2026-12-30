@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Convertit un GeoPackage Flash-ANC en GML d'échange Flash-ANC (structure inspirée de StaR-Elec).
+"""Convertit un GeoPackage Flash-ANC en GML d'échange Flash-ANC.
 
 Usage, avec le Python de QGIS :  python-qgis-ltr.bat gpkg_vers_gml.py entree.gpkg sortie.gml [producteur]
 Le GeoPackage est lu sans être modifié. La conversion refuse tout ce que la lecture du GML refuserait : toutes les erreurs sont affichées et aucun fichier n'est écrit.
@@ -20,7 +20,7 @@ def versions():
     return ["%s.%d" % (majeur, i) for i in range(int(mineur) + 1)]
 
 XSD = "flash_anc.xsd"
-# table du GeoPackage -> (classe GML, classe StaR-Elec dont elle s'inspire)
+# table du GeoPackage -> (classe GML, classe technique)
 CLASSES = {"anc_filiere": ("Filiere", "ReseauUtilite"), "anc_regard": ("Regard", "Regard"), "anc_pretraitement": ("Pretraitement", "Conteneur"), "anc_traitement": ("Traitement", "Conteneur"),
  "anc_dispositif_agree": ("DispositifAgree", "Conteneur et Materiel"), "anc_evacuation": ("Evacuation", "Conteneur ou NoeudReseau"), "anc_ventilation": ("Ventilation", "NoeudReseau"), "anc_environnement": ("Environnement", "aucune"),
  "anc_canalisation": ("Canalisation", "Cheminement"), "anc_contour": ("GeometrieSupplementaire", "GeometrieSupplementaire")}

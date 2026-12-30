@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:anc="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" targetNamespace="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" elementFormDefault="qualified" version="1.0">
-<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Modèle géographique standardisé ouvert, pas un standard du CNIG. Structure inspirée de StaR-Elec v1.02 (CNIG). Révision du 30/12/2026.</documentation></annotation>
+<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Modèle géographique standardisé ouvert, pas un standard du CNIG. Révision du 30/12/2026.</documentation></annotation>
 <import namespace="http://www.opengis.net/gml/3.2" schemaLocation="http://schemas.opengis.net/gml/3.2.1/gml.xsd"/>
 <import namespace="http://www.w3.org/1999/xlink" schemaLocation="http://www.w3.org/1999/xlink.xsd"/>
 <simpleType name="NaturePlanValue"><restriction base="token">
@@ -124,7 +124,7 @@
  <element name="SRS" type="anc:SrsValue"/>
 </sequence></extension></complexContent></complexType>
 <element name="Metadonnees" type="anc:MetadonneesType" substitutionGroup="gml:AbstractFeature"/>
-<element name="Filiere" type="anc:FiliereType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : ReseauUtilite</documentation></annotation></element>
+<element name="Filiere" type="anc:FiliereType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="FiliereType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="Numero" type="string" minOccurs="0"><annotation><documentation>Numéro interne du service</documentation></annotation></element>
  <element name="NaturePlan" type="anc:NaturePlanValue"><annotation><documentation>Schéma indicatif ou récolement</documentation></annotation></element>
@@ -149,7 +149,7 @@
  <enumeration value="gaine_electrique"><annotation><documentation>Gaine électrique</documentation></annotation></enumeration>
  <enumeration value="gaine_alimentation"><annotation><documentation>Gaine d'alimentation</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Canalisation" type="anc:CanalisationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Cheminement</documentation></annotation></element>
+<element name="Canalisation" type="anc:CanalisationType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="CanalisationType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="ouvragedebut" type="anc:LienValue" minOccurs="0"><annotation><documentation>Ouvrage de départ</documentation></annotation></element>
@@ -190,7 +190,7 @@
  <enumeration value="pompe_relevage"><annotation><documentation>Pompe de relevage</documentation></annotation></enumeration>
  <enumeration value="chasse_auget"><annotation><documentation>Chasse à auget</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Regard" type="anc:RegardType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Regard</documentation></annotation></element>
+<element name="Regard" type="anc:RegardType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="RegardType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -219,7 +219,7 @@
  <enumeration value="infiltration_graviers"><annotation><documentation>Infiltration par graviers / galets</documentation></annotation></enumeration>
  <enumeration value="en_attente"><annotation><documentation>Évacuation en attente</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Evacuation" type="anc:EvacuationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur ou NoeudReseau</documentation></annotation></element>
+<element name="Evacuation" type="anc:EvacuationType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="EvacuationType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -243,7 +243,7 @@
  <enumeration value="secondaire"><annotation><documentation>Ventilation secondaire</documentation></annotation></enumeration>
  <enumeration value="epandage_ou_autre"><annotation><documentation>Ventilation (épandage ou autre)</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Ventilation" type="anc:VentilationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : NoeudReseau</documentation></annotation></element>
+<element name="Ventilation" type="anc:VentilationType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="VentilationType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -276,7 +276,7 @@
  <enumeration value="filtre_pouzzolane"><annotation><documentation>Filtre à pouzzolane</documentation></annotation></enumeration>
  <enumeration value="filtre_pra"><annotation><documentation>Filtre « PRA »</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Pretraitement" type="anc:PretraitementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur</documentation></annotation></element>
+<element name="Pretraitement" type="anc:PretraitementType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="PretraitementType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -317,7 +317,7 @@
  <enumeration value="plateau_bacterien"><annotation><documentation>Plateau bactérien</documentation></annotation></enumeration>
  <enumeration value="plateau_absorbant"><annotation><documentation>Plateau absorbant</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Traitement" type="anc:TraitementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur</documentation></annotation></element>
+<element name="Traitement" type="anc:TraitementType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="TraitementType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -346,7 +346,7 @@
  <enumeration value="filtre_coco"><annotation><documentation>Filtre à coco</documentation></annotation></enumeration>
  <enumeration value="filtre_plante"><annotation><documentation>Filtre planté</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="DispositifAgree" type="anc:DispositifAgreeType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur et Materiel</documentation></annotation></element>
+<element name="DispositifAgree" type="anc:DispositifAgreeType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="DispositifAgreeType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -392,7 +392,7 @@
  <enumeration value="traces_eu"><annotation><documentation>Traces EU</documentation></annotation></enumeration>
  <enumeration value="priorite"><annotation><documentation>Priorité 1</documentation></annotation></enumeration>
 </restriction></simpleType>
-<element name="Environnement" type="anc:EnvironnementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : aucune</documentation></annotation></element>
+<element name="Environnement" type="anc:EnvironnementType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="EnvironnementType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
  <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
@@ -409,7 +409,7 @@
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
  <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<element name="GeometrieSupplementaire" type="anc:GeometrieSupplementaireType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : GeometrieSupplementaire</documentation></annotation></element>
+<element name="GeometrieSupplementaire" type="anc:GeometrieSupplementaireType" substitutionGroup="gml:AbstractFeature"></element>
 <complexType name="GeometrieSupplementaireType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre</documentation></annotation></element>
  <element name="Surface2D" type="anc:SurfaceValue"/>
