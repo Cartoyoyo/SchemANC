@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-1.01-blue)](metadata.txt)
 [![QGIS](https://img.shields.io/badge/QGIS-3.44%20et%204-green?logo=qgis&logoColor=white)](https://qgis.org)
 [![Licence](https://img.shields.io/badge/licence-GPL%20v3-orange)](LICENSE)
-[![Format](https://img.shields.io/badge/format-Flash--ANC%201.0-brown)](https://github.com/Cartoyoyo/Flash-ANC)
+[![Compatible Flash-ANC 1.01](https://img.shields.io/badge/Flash--ANC%201.01-compatible-00A58F)](https://github.com/Cartoyoyo/Flash-ANC)
 
 [À quoi ça sert](#à-quoi-ça-sert) · [Installation](#installation) · [Première filière](#première-filière) · [Ouvrages et conduites](#ouvrages-et-conduites) · [Échanger](#échanger-une-filière) · [English](#english)
 
@@ -20,6 +20,8 @@
 ## À quoi ça sert
 
 **Réaliser un schéma de filière ANC clair, lisible et standardisé prend vite du temps. SchémANC simplifie ce travail.** C'est une extension QGIS gratuite et libre, basée sur le modèle d'échange ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC).
+
+SchémANC est **compatible Flash-ANC 1.01** : il lit et écrit les fichiers d'échange, et renvoie les identifiants reçus ([ce que veut dire ce niveau](https://github.com/Cartoyoyo/Flash-ANC/blob/main/identite_visuelle/CHARTE_UTILISATION.md#les-niveaux-de-compatibilit%C3%A9)).
 
 Que vous soyez **SPANC**, **bureau d'études**, **constructeur** ou **installateur**, vous dessinez directement sur la carte, dans un panneau à droite de QGIS. Le plugin sert à :
 
@@ -190,7 +192,7 @@ SchémANC is a free QGIS plugin to draw on-site wastewater systems (septic tanks
 - **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure. One Ctrl+Z undoes the whole action.
 - **Print**: a scaled A4 PDF plan, landscape or portrait, with a legend limited to the types in use.
 - **Describe**: a form for each structure and pipe (volume, material, diameter, invert levels, accuracy), four states, and 13 trades to say who drew the plan.
-- **Exchange**: import and export in the open [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) format (GML or GeoPackage). The parcel number and the comments are never exported.
+- **Exchange**: import and export in the open [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) format (GML or GeoPackage). The parcel number and the comments are never exported. SchémANC is **Flash-ANC 1.01 compatible**.
 
 It requires QGIS 3.44 or later, including QGIS 4. To install it, copy this repository as a folder named `SchemANC` into the `python/plugins` folder of your QGIS profile, restart QGIS and enable the plugin.
 

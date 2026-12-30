@@ -21,7 +21,7 @@ about=[English] SchémANC draws on-site wastewater treatment systems (septic sys
     - Plan PDF à l'échelle, en A4 paysage ou portrait, avec une légende limitée aux types présents.
     - Import et export Flash-ANC 1.0 (GML ou GeoPackage). La parcelle, les commentaires et le nom ne sont jamais transmis à l'export.
     Le plan est un schéma indicatif, sans valeur de plan de récolement. France métropolitaine, interface en français.
-    Code sous licence GPL v3. Le format et les symboles des ouvrages viennent de Flash-ANC 1.0 du 27/12/2026 (https://github.com/Cartoyoyo/Flash-ANC), sous Licence Ouverte Etalab 2.0.
+    Code sous licence GPL v3. Le format et les symboles des ouvrages viennent de Flash-ANC 1.01 du 30/12/2026 (https://github.com/Cartoyoyo/Flash-ANC), sous Licence Ouverte Etalab 2.0.
 version=1.01
 author=Yoan Laloux
 email=y.laloux@vichy-communaute.fr

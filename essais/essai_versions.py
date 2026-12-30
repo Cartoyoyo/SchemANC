@@ -4,7 +4,8 @@
 Usage :  python-qgis-ltr.bat essais/essai_versions.py [dossier de sortie]
 
 1. Chaque version publiée de SchémANC (tags v1.01 et suivants) lit les fichiers d'aujourd'hui, et un fichier d'une version plus récente.
-2. SchémANC ouvre comme fichier de travail un GeoPackage d'une version 1.x plus récente, sans le modifier, et exporte ce qu'il connaît."""
+2. SchémANC ouvre comme fichier de travail un GeoPackage d'une version 1.x plus récente, sans le modifier, et exporte ce qu'il connaît.
+3. Niveau « compatible » de la charte Flash-ANC : lire les GML d'essai, renvoyer un GML accepté par valider.py, avec les identifiants reçus."""
 import io, os, re, shutil, subprocess, sys, tarfile, tempfile
 from pathlib import Path
 
@@ -78,6 +79,27 @@ for sorte in ("gml", "gpkg"):
         ok("export %s d'un fichier 1.9 : écrit, signalé et relu" % sorte, False, str(x)[:300])
 ok("l'export ne modifie pas le fichier de travail", empreinte() == depart)
 ok("fichier 2.0 refusé à l'ouverture", "plus récente" in str(projet.controler_fichier(FLASH / "tests" / "compatibilite" / "futur_2_0.gpkg")))
+
+# ------------------------------------------------------------ 3. niveau « compatible » (identite_visuelle/CHARTE_UTILISATION.md de Flash-ANC)
+from qgis.core import QgsVectorLayer
+essais = sorted((FLASH / "tests" / "valides").glob("*.gml")) + [FLASH / "tests" / "compatibilite" / "futur_1_9.gml"]
+ok("les GML d'essai sont là", len(essais) == 3, essais)
+ident = lambda lot: sorted([lot["filiere"]["id"]] + [o["id"] for o in lot["objets"]])
+for f in essais:
+    try:
+        lots = e.lire(f)
+        if "futur" in f.name:
+            ok("%s : ce qui est ignoré est dit" % f.name, any("plus récente" in n for n in lots[0]["notes"]), lots[0]["notes"])
+        for i, lot in enumerate(lots):
+            neuf = sortie / ("%s_%d.gpkg" % (f.stem, i)); shutil.copy(c.MODELE, neuf)
+            m = Magasin({t: QgsVectorLayer("%s|layername=%s" % (neuf, t), t, "ogr") for t in c.TABLES})
+            m.appliquer(e.ops_import(m, lot), "Importer")
+            cible = neuf.with_suffix(".gml"); e.exporter(m, m.filieres()[0], cible, "gml")
+            r = subprocess.run([sys.executable, "-B", str(FLASH / "outils" / "validation" / "valider.py"), str(cible)], capture_output=True, text=True, errors="replace", timeout=300)
+            ok("%s, filière %d : le GML renvoyé est accepté par valider.py" % (f.name, i + 1), r.returncode == 0, (r.stdout + r.stderr)[-500:])
+            ok("%s, filière %d : les identifiants reçus sont renvoyés" % (f.name, i + 1), ident(e.lire(cible)[0]) == ident(lot), (len(ident(e.lire(cible)[0])), len(ident(lot))))
+    except e.ErreurEchange as x:
+        ok("%s : lu, importé et renvoyé" % f.name, False, str(x)[:400])
 
 print("%d essai(s) ratés" % len(rates) if rates else "tout est bon")
 sys.stdout.flush(); os._exit(bool(rates))
