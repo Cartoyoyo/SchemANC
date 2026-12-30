@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
   <path d="M6 6 L94 6 L94 94 L6 94 Z M14.8 14.8 L14.8 85.2 L85.2 85.2 L85.2 14.8 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.6" stroke-linejoin="round"/>
-  <text x="50" y="61.81" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="33" fill="#000000" stroke="none">WC</text>
+  <path d="M26.00 38.05L31.94 61.81L37.88 40.43L43.82 61.81L49.76 38.05M74.00 42.33Q71.15 38.05 66.63 38.05Q58.55 38.05 58.55 49.93Q58.55 61.81 66.63 61.81Q71.15 61.81 74.00 57.53" fill="none" stroke="#000000" stroke-width="5.70" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

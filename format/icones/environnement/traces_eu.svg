@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
   <path d="M54.6 6.24 A44 44 0 0 1 72 11.89 L66.5 21.42 A33 33 0 0 0 53.45 17.18 Z M79.44 17.3 A44 44 0 0 1 90.2 32.1 L80.15 36.58 A33 33 0 0 0 72.08 25.48 Z M93.04 40.85 A44 44 0 0 1 93.04 59.15 L82.28 56.86 A33 33 0 0 0 82.28 43.14 Z M90.2 67.9 A44 44 0 0 1 79.44 82.7 L72.08 74.52 A33 33 0 0 0 80.15 63.42 Z M72 88.11 A44 44 0 0 1 54.6 93.76 L53.45 82.82 A33 33 0 0 0 66.5 78.58 Z M45.4 93.76 A44 44 0 0 1 28 88.11 L33.5 78.58 A33 33 0 0 0 46.55 82.82 Z M20.56 82.7 A44 44 0 0 1 9.8 67.9 L19.85 63.42 A33 33 0 0 0 27.92 74.52 Z M6.96 59.15 A44 44 0 0 1 6.96 40.85 L17.72 43.14 A33 33 0 0 0 17.72 56.86 Z M9.8 32.1 A44 44 0 0 1 20.56 17.3 L27.92 25.48 A33 33 0 0 0 19.85 36.58 Z M28 11.89 A44 44 0 0 1 45.4 6.24 L46.55 17.18 A33 33 0 0 0 33.5 21.42 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.3" stroke-linejoin="round"/>
-  <text x="50" y="60.74" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="30" fill="#000000" stroke="none">EU</text>
+  <path d="M44.92 39.14H34.12V60.74H44.92M34.12 49.94H43.41M52.92 39.14V53.83Q52.92 60.74 59.40 60.74Q65.88 60.74 65.88 53.83V39.14" fill="none" stroke="#000000" stroke-width="5.18" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

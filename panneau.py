@@ -1073,6 +1073,57 @@ def demander_remplacer(parent, numero):
     return res
 
 
+def _choisir(parent, titre, texte, boutons, defaut, icone=QMessageBox.Icon.Question):
+    """Fenêtre à plusieurs réponses : boutons = [(code, libellé)] ; renvoie le code cliqué, None pour Annuler ou Échap."""
+    m = QMessageBox(parent)
+    m.setIcon(icone)
+    m.setWindowTitle(titre)
+    m.setTextFormat(Qt.TextFormat.PlainText)
+    m.setText(texte)
+    faits = {m.addButton(libelle, QMessageBox.ButtonRole.AcceptRole): code for code, libelle in boutons}
+    non = m.addButton("Annuler", QMessageBox.ButtonRole.RejectRole)
+    m.setDefaultButton(next((b for b, code in faits.items() if code == defaut), non))
+    m.setEscapeButton(non)
+    m.exec()
+    res = faits.get(m.clickedButton())
+    m.setParent(None)
+    return res
+
+
+def demander_meme(parent, numero):
+    """"remplacer", "apart" ou None : un fichier reçu porte le numéro et la commune d'une filière, sous un autre identifiant."""
+    return _choisir(parent, "Même numéro", "La filière reçue porte le numéro « %s » et la même commune qu'une filière de votre fichier, "
+                    "mais un autre identifiant.\n\nEst-ce la même installation ? Si oui, la filière reçue remplace la vôtre." % numero,
+                    [("remplacer", "C'est la même : remplacer"), ("apart", "Non : importer à part")], None)
+
+
+def demander_signer(parent, signature):
+    """"signer", "sans" ou None : la filière a été changée après sa signature. signature : la phrase de la signature actuelle."""
+    return _choisir(parent, "Filière modifiée", "Cette filière a été modifiée après sa signature%s.\n\n"
+                    "La signer à votre nom, à la date du jour ?" % (" (%s)" % signature if signature else ""),
+                    [("signer", "Signer et exporter"), ("sans", "Exporter sans signer")], "signer")
+
+
+def montrer_notes(parent, titre, notes):
+    """Toutes les remarques d'un import, dans une liste qui défile."""
+    d = QDialog(parent)
+    d.setWindowTitle(titre)
+    d.setFixedWidth(440)
+    col = QVBoxLayout(d)
+    col.addWidget(_texte("À vérifier :", gras=True))
+    liste = _texte("\n".join("• " + n for n in notes))
+    liste.setAlignment(Qt.AlignmentFlag.AlignTop)
+    zone = _defilement(liste)
+    zone.setFixedHeight(max(60, min(360, liste.heightForWidth(390) + 8)))
+    col.addWidget(zone)
+    boutons = QDialogButtonBox()
+    boutons.addButton("Fermer", QDialogButtonBox.ButtonRole.AcceptRole)
+    boutons.accepted.connect(d.accept)
+    col.addWidget(boutons)
+    d.exec()
+    d.setParent(None)
+
+
 class FicheFiliere(QDialog):
     """Fiche d'une filière (objet du magasin). neuve : filière pas encore écrite."""
     chercher = pyqtSignal()

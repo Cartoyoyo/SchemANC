@@ -178,7 +178,8 @@ class Magasin(QObject):
         actuel = self.present(o["table"], o["id"])
         if attendu is None or actuel is None:
             return attendu is None and actuel is None
-        proche = lambda a, b: a == b or (isinstance(a, float) or isinstance(b, float)) and None not in (a, b) and abs(a - b) < 1e-6
+        # un texte vide et une valeur absente se valent : la base rend l'un pour l'autre
+        proche = lambda a, b: a == b or a in (None, "") and b in (None, "") or (isinstance(a, float) or isinstance(b, float)) and None not in (a, b) and abs(a - b) < 1e-6
         plat = lambda x: [z for l in (x.get("anneaux") or [x["pts"]]) for p in l for z in p]
         g, h = plat(actuel), plat(attendu)
         return len(g) == len(h) and all(abs(a - b) < 1e-4 for a, b in zip(g, h)) and all(proche(actuel["v"].get(c), x) for c, x in attendu["v"].items())

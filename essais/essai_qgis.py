@@ -37,6 +37,7 @@ def essai():
     QgsSettings().remove("schemanc")
     QgsSettings().setValue("schemanc/dossier", str(sortie))
     panneau.demander_reglages = lambda p, a: dict(redacteur="Seraf", organisme="Bureau fictif", metier="bureau_etudes")
+    panneau.demander_signer, panneau.demander_meme, panneau.montrer_notes = lambda pa, s: "sans", lambda pa, n: "remplacer", lambda pa, t, n: None
     chemins = {}
     QFileDialog.getSaveFileName = staticmethod(lambda p, t, d, f: (chemins.get("ecrire") or d, f))
     QFileDialog.getOpenFileName = staticmethod(lambda p, t, d, f: (chemins["lire"], f))
@@ -148,6 +149,47 @@ def essai():
     ok("format : au plus 1 mm d'écart (coordonnées au millimètre)", ecart(tuple) < 0.001, "%.2f mm" % (1000 * ecart(tuple))); ok("plugin : aucun écart de plus que le format", ecart(lambda a: (round(a[0], 3), round(a[1], 3))) < 1e-6)
     demo = os.environ.get("SCHEMANC_DEMO")
     if demo: chemins["lire"] = demo; appuie("Importer"); ok("importer l'exemple Flash-ANC", len(pl.magasin.filieres()) > 1, len(pl.magasin.filieres())); photo("7_exemple"); pl.ouvrir_filiere(next(f["id"] for f in pl.magasin.filieres() if f["v"]["numero"] == "F-1"))
+    # signature proposée à l'export et même numéro à l'import, par les vrais boutons
+    import datetime, re
+    fid = pl.filiere; jour = datetime.date.today().isoformat()
+    tout = lambda: sorted((z["table"], z["id"], str(sorted((k_, x) for k_, x in z["v"].items() if x not in (None, "")))) for f_ in pl.magasin.filieres() for z in [f_] + pl.magasin.objets(f_["id"]))
+    depart = tout()
+    siens = lambda: [pl.magasin.present(c.FILIERE, fid)] + [z for z in pl.magasin.objets(fid) if z["table"] in c.SIGNES]
+    signer_tout = lambda qui, le: (pl.magasin.appliquer([(z, g.copie(z, organisme=qui, date_dessin=le)) for z in siens()], "Signatures d'essai"), attendre(200))
+    question, reponse = [], {}
+    panneau.demander_signer = lambda pa, s: (question.append(s), reponse["code"])[1]
+    panneau.demander_export = lambda pa, r, a: "gml"
+    def exporte(nom, code):
+        reponse["code"] = code; question.clear(); chemins["ecrire"] = str(sortie / nom); appuie("Exporter"); attendre(200); return sortie / nom
+    signer_tout("SPANC fictif", "2026-03-10")
+    ok("filière reçue et non modifiée : rien n'est demandé", exporte("s0.gml", None).exists() and not question, question)
+    ouvrage = next(z for z in o.objets if z["table"] == "anc_regard" or z["table"] == "anc_pretraitement")
+    pl.ecrire(g.modifier(o.objets, ouvrage["id"], commentaire="vu"), "Modifier", ouvrage["id"]); attendre(200)
+    ok("modifiée puis « Annuler » : aucun fichier", not exporte("s1.gml", None).exists() and len(question) == 1, question)
+    ok("« Exporter sans signer » : fichier écrit, signature gardée", exporte("s2.gml", "sans").exists() and pl.magasin.present(c.FILIERE, fid)["v"]["organisme"] == "SPANC fictif")
+    avant_signature = tout()
+    bloc_filiere = re.search(r"(?s)<anc:Filiere .*?</anc:Filiere>", exporte("s3.gml", "signer").read_text("utf-8")).group(0)
+    ok("« Signer et exporter » : le fichier porte ma signature et mon métier", all(x in bloc_filiere for x in ("<anc:Organisme>Bureau fictif<", "<anc:DateDessin>%s<" % jour, "<anc:DessinePar>bureau_etudes<")), bloc_filiere[:300])
+    pl.magasin.annuler(); attendre(200); ok("la signature s'annule", tout() == avant_signature)
+    signer_tout("SPANC fictif", "2026-03-10"); pl._effaces.clear()
+    o.effacer(ouvrage["id"]); attendre(200)
+    ok("un effacement seul : la question est posée", exporte("s4.gml", "sans").exists() and len(question) == 1, question)
+    # même numéro, identifiants différents
+    autre = sortie / "autres_identifiants.gml"
+    autre.write_text(re.sub(r'(gml:id="id|xlink:href="#id)', r"\1z", (sortie / "s4.gml").read_text("utf-8")), "utf-8")
+    n = len(pl.magasin.filieres()); chemins["lire"] = str(autre)
+    panneau.demander_meme = lambda pa, numero: "remplacer"
+    appuie("Importer"); attendre(300)
+    ok("même numéro, « remplacer » : pas de doublon", len(pl.magasin.filieres()) == n and pl.magasin.present(c.FILIERE, fid) is not None, len(pl.magasin.filieres()))
+    pl.magasin.annuler(); attendre(200)
+    panneau.demander_meme = lambda pa, numero: "apart"
+    appuie("Importer"); attendre(300)
+    ok("même numéro, « à part » : une filière de plus", len(pl.magasin.filieres()) == n + 1, len(pl.magasin.filieres()))
+    for _ in range(12):
+        if tout() == depart or not pl.magasin.annuler(): break
+    attendre(200); pl.ouvrir_filiere(fid); attendre(200)
+    ok("l'essai rend le dessin de départ", tout() == depart)
+    panneau.demander_signer = lambda pa, s: "sans"
     # plan : la photo aérienne et une couche de l'utilisateur sont affichées dans QGIS, le cadastre est masqué
     rac = QgsProject.instance().layerTreeRoot(); gf = rac.findGroup("Fond de plan"); fonds = {n.name(): n for n in gf.findLayers()}
     next(n for x, n in fonds.items() if "Photo" in x).setItemVisibilityChecked(True); next(n for x, n in fonds.items() if "Cadastre" in x).setItemVisibilityChecked(False)
@@ -182,9 +224,16 @@ def essai():
     o.choisir(None); appuie("Effacer"); attendre(200); photo("7_effacer_filiere"); repondre(False); appuie("Effacer toute la filière"); ok("effacer la filière : refus, rien ne change", len(pl.magasin.filieres()) == n and o.mode == "effacer" and len(questions) == 1, questions)
     repondre(True); vise = pl.filiere; appuie("Effacer toute la filière"); ok("effacer la filière par le bouton", vise not in [z["id"] for z in pl.magasin.filieres()] and not pl.magasin.objets(vise) and o.mode == "selection")
     pl.annuler(); ok("annuler rend la filière", len(pl.magasin.filieres()) == n); pl.ouvrir_filiere(vise); attendre(500); o.choisir(None); appuie("Effacer")
-    rond = pl._objet_filiere()["pts"][0]; k.setExtent(QgsRectangle(rond[0] - 25, rond[1] - 15, rond[0] + 25, rond[1] + 15)); k.refresh(); attendre(1500); libre = g.sous(o.objets, rond, o._metres()) is None
-    envoie(QEvent.Type.MouseMove, px(rond), R, R); photo("7_effacer_rond"); repondre(False); m0 = len(questions); clic(px(rond)); ok("clic sur le rond : confirmation demandée", libre and o.mode == "effacer" and len(questions) == m0 + 1 and len(pl.magasin.filieres()) == n, (libre, questions))
-    repondre(True); clic(px(rond)); ok("clic sur le rond, puis oui : filière effacée", len(pl.magasin.filieres()) == n - 1); pl.annuler(); pl.ouvrir_filiere(vise); QMessageBox.question = avant_q; appuie("Sélection")
+    rond = pl._objet_filiere()["pts"][0]; k.setExtent(QgsRectangle(rond[0] - 25, rond[1] - 15, rond[0] + 25, rond[1] + 15)); k.refresh(); attendre(1500)
+    # l'essai a posé des ouvrages à l'endroit même de la filière : ils passent devant son rond. Un clic les efface, sans question ; une fois ôtés, le rond est libre
+    repondre(False); m0, dessus = len(questions), 0
+    while g.sous([z for z in o.objets if z["table"] != c.CONTOUR], rond, o._metres()) is not None and dessus < 10:
+        clic(px(rond)); dessus += 1
+    ok("ouvrage sur le rond : le clic l'efface d'abord, sans question", dessus > 0 and len(questions) == m0 and len(pl.magasin.filieres()) == n, (dessus, questions))
+    envoie(QEvent.Type.MouseMove, px(rond), R, R); photo("7_effacer_rond"); clic(px(rond)); ok("clic sur le rond : confirmation demandée", o.mode == "effacer" and len(questions) == m0 + 1 and len(pl.magasin.filieres()) == n, questions)
+    repondre(True); clic(px(rond)); ok("clic sur le rond, puis oui : filière effacée", len(pl.magasin.filieres()) == n - 1); pl.annuler()
+    for _ in range(dessus): pl.annuler()
+    pl.ouvrir_filiere(vise); QMessageBox.question = avant_q; appuie("Sélection")
     iface.actionPan().trigger(); attendre(100); ok("un autre outil de QGIS libère le panneau", o.mode == "selection")
     ok("autre outil : aucun bouton enfoncé dans le panneau", not any(b.isChecked() for b in p.outils.values()))
     vise = lambda: next(z for z in o.objets if z["table"] == "anc_pretraitement")

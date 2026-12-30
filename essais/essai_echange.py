@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Essai de l'échange, sans fenêtre : python-qgis essais/essai_echange.py <dossier de sortie>. Il faut git et ..\\Flash-ANC."""
-import hashlib, os, re, shutil, sqlite3, subprocess, sys, tempfile
+import hashlib, math, os, re, shutil, sqlite3, subprocess, sys, tempfile
 from collections import Counter
 from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -192,6 +192,35 @@ refuse("export sur le fichier de travail refusé", lambda: e.exporter(m, filiere
 refuse("export sur un fichier ouvert (-wal) refusé", lambda: e.exporter(m, filiere, sortie / "occupe.gpkg", "gpkg"), "ouvert")
 refuse("dossier absent", lambda: e.exporter(m, filiere, sortie / "pas" / "la.gml", "gml"), "Impossible d'écrire")
 
+# ------------------------------------------------------------ ventilation accrochée au pourtour : position et lien gardés
+_f, mv = travail("travail_ventilation")
+fv = {"table": c.FILIERE, "id": "f-v", "v": dict(id="f-v", numero="F-V", nature_plan="schema_indicatif", organisme="SPANC fictif", date_dessin="2026-03-10", insee_commune="03066"), "pts": [(X, Y)]}
+mv.appliquer([(None, fv)], "Nouvelle filière")
+for t, code, xy in (("anc_pretraitement", "fosse_toutes_eaux", (X, Y)), ("anc_ventilation", "primaire", (X + 8, Y + 6))):
+    mv.appliquer(g.poser("f-v", t, code, xy, "vu"), "Poser")
+haut = g.pourtour(next(z for z in mv.objets("f-v") if z["table"] == "anc_pretraitement"), (X + 0.7, Y + 9))[1]
+pts = [g.accroche(mv.objets("f-v"), p, 0.4, code="ventilation") for p in (haut, (X + 8, Y + 6))]
+mv.appliquer(g.tracer(mv.objets("f-v"), "f-v", "ventilation", pts, "vu"), "Tracer")
+dessine = next(z for z in mv.objets("f-v") if z["table"] == c.CONDUITE)
+for sorte in ("gml", "gpkg"):
+    f = sortie / ("ventilation." + sorte); e.exporter(mv, fv, f, sorte)
+    relu = next(z for z in e.lire(f)[0]["objets"] if z["table"] == c.CONDUITE)
+    ok("%s : bout au pourtour gardé, avec son lien" % sorte, math.dist(relu["pts"][0], dessine["pts"][0]) < 0.002 and relu["v"]["id_debut"] == dessine["v"]["id_debut"] is not None, str(relu["pts"]))
+
+# gaine électrique de la maison au bord de la fosse, ventilation du bord de la fosse à la maison : le lien vers la maison est permis
+mv.appliquer(g.poser("f-v", "anc_environnement", "habitation", (X - 20, Y), "vu"), "Poser")
+de = lambda t: next(z for z in mv.objets("f-v") if z["table"] == t)
+for code, depart, arrivee in (("gaine_electrique", ("anc_environnement", (1, 0)), ("anc_pretraitement", (-0.7, 9))), ("ventilation", ("anc_pretraitement", (-0.9, -9)), ("anc_environnement", (0, -30)))):
+    a, b = (g.pourtour(de(t), (de(t)["pts"][0][0] + dx, de(t)["pts"][0][1] + dy))[1] for t, (dx, dy) in (depart, arrivee))
+    pa = g.accroche(mv.objets("f-v"), a, 0.4, code=code)
+    mv.appliquer(g.tracer(mv.objets("f-v"), "f-v", code, [pa, g.accroche(mv.objets("f-v"), b, 0.4, code=code, depuis=a, pris=pa["ouvrage"])], "vu"), "Tracer")
+liees = lambda objets: sorted((z["v"]["type"], z["v"]["id_debut"], z["v"]["id_fin"], [tuple(round(x, 2) for x in p) for p in z["pts"]]) for z in objets if z["table"] == c.CONDUITE)
+ok("maison : les deux conduites sont liées des deux côtés", len(liees(mv.objets("f-v"))) == 3 and all(l[1] and l[2] for l in liees(mv.objets("f-v"))), str(liees(mv.objets("f-v"))))
+ok("maison : verifier ne signale rien", e.verifier(mv.objets("f-v"), fv) == [], str(e.verifier(mv.objets("f-v"), fv)))
+for sorte in ("gml", "gpkg"):
+    f = sortie / ("maison." + sorte); bilan = e.exporter(mv, fv, f, sorte); relu = e.lire(f)[0]
+    ok("maison %s : positions et liens gardés, aucune note" % sorte, liees(relu["objets"]) == liees(mv.objets("f-v")) and not bilan["notes"] and not relu["notes"], str((bilan["notes"], relu["notes"])))
+
 # ------------------------------------------------------------ remplacer, annuler, rétablir
 _f, m2 = travail("remplacer")
 lot = e.lire(sortie / "dessin.gpkg")[0]
@@ -274,6 +303,194 @@ refuse("SQLite abîmé", lambda: e.lire(faux("casse.gpkg", e.SQLITE + b"n'import
 autre_base = sortie / "autre.gpkg"; b = sqlite3.connect(autre_base); b.execute("create table t(a)"); b.commit(); b.close()
 refuse("autre base SQLite", lambda: e.lire(autre_base), "abîmé")
 refuse("modèle sans filière", lambda: e.lire(c.MODELE), "aucune filière")
+
+# ------------------------------------------------------------ projet, même numéro, version future, nouvelle signature
+garde = m
+def neuf(nom):
+    f, m = travail(nom)
+    for l in e.lire(FLASH / "telechargement" / "flash_anc_exemple.gml"):
+        m.appliquer(e.ops_import(m, l), "Importer")
+    return m
+
+
+def lot_de(m, fi):
+    """Le lot que donnerait un fichier contenant cette filière telle qu'elle est."""
+    return {"filiere": g.copie(m.present(c.FILIERE, fi)), "objets": [g.copie(o) for o in m.objets(fi)], "notes": [], "ignores": []}
+
+
+def recevoir(m, lot, nom):
+    """Importe par-dessus, rend les objets, vérifie que l'annulation redonne l'état de départ."""
+    avant = tout(m)
+    m.appliquer(e.ops_import(m, lot, True), "Importer")
+    apres = {(o["table"], o["id"]): o for o in [m.present(c.FILIERE, lot["filiere"]["id"])] + m.objets(lot["filiere"]["id"])}
+    f = m.present(c.FILIERE, lot["filiere"]["id"]); gml = sortie / (nom + ".gml")
+    e.exporter(m, f, gml, "gml")
+    ok("%s : le résultat s'exporte et se relit" % nom, len(e.lire(gml)) == 1)
+    if tout(m) != avant:     # un import qui ne change rien ne s'ajoute pas à la pile d'annulation
+        m.annuler(); ok("%s : l'annulation redonne le départ" % nom, tout(m) == avant)
+        m.retablir()
+    return apres
+
+
+m = neuf("projet_seul")
+fi = next(f["id"] for f in m.filieres() if any(o["table"] == c.CONDUITE for o in m.objets(f["id"])) and any(o["table"] == c.CONTOUR for o in m.objets(f["id"])))
+depart = {(o["table"], o["id"]) for o in m.objets(fi)}
+ouvrages = [o for o in m.objets(fi) if o["table"] in c.OUVRAGES]
+# projet seul : un seul ouvrage neuf, projeté
+lot = lot_de(m, fi); un = g.copie(ouvrages[0], etat_service="projete", constat=None); un["id"] = un["v"]["id"] = "neuf-projet"
+lot["objets"], lot["filiere"]["v"]["organisme"] = [un], "Bureau d'études"
+r = recevoir(m, lot, "projet seul")
+ok("projet seul : rien d'existant n'est supprimé", depart <= set(r) and (un["table"], "neuf-projet") in r, "%d avant, %d après" % (len(depart), len(r) - 1))
+ok("projet seul : la filière garde sa signature", r[(c.FILIERE, fi)]["v"]["organisme"] != "Bureau d'études")
+ok("projet seul : la note le dit", any("contient un projet" in n for n in lot["notes"]), lot["notes"])
+# projet mêlé : le même identifiant passe en « projeté », un autre existant est absent du fichier
+m = neuf("projet_mele")
+lot = lot_de(m, fi)
+vise = next(o for o in lot["objets"] if o["table"] == "anc_traitement")
+enleve = next(o for o in lot["objets"] if o["table"] in c.OUVRAGES and o["id"] != vise["id"])
+type_avant = vise["v"]["type"]
+vise["v"].update(etat_service="projete", constat=None, type="microstation")
+lot["objets"] = [o for o in lot["objets"] if o is not enleve]
+r = recevoir(m, lot, "projet mêlé")
+ok("projet mêlé : l'existant visé par le projet ne change pas", r[(vise["table"], vise["id"])]["v"]["type"] == type_avant and r[(vise["table"], vise["id"])]["v"]["etat_service"] != "projete")
+ok("projet mêlé : l'existant absent reste", (enleve["table"], enleve["id"]) in r)
+ok("projet mêlé : un seul contour par ouvrage", max(Counter(o["v"]["id_ouvrage"] for k, o in r.items() if k[0] == c.CONTOUR).values()) == 1)
+# projet réalisé : plus rien de projeté, le remplacement normal reprend
+lot = lot_de(m, fi)
+lot["objets"] = [o for o in lot["objets"] if o["id"] != enleve["id"]]
+for o in lot["objets"]:
+    for k in ("id_debut", "id_fin"):
+        if o["v"].get(k) == enleve["id"]:
+            o["v"][k] = None
+r = recevoir(m, lot, "projet réalisé")
+ok("réalisé : l'absent est supprimé", (enleve["table"], enleve["id"]) not in r)
+# un objet projeté d'ici, absent du fichier suivant, est supprimé
+m = neuf("projet_retire")
+lot = lot_de(m, fi); un = g.copie(ouvrages[0], etat_service="projete", constat=None); un["id"] = un["v"]["id"] = "neuf-projet"
+lot["objets"].append(un); m.appliquer(e.ops_import(m, lot, True), "Importer")
+lot = lot_de(m, fi); lot["objets"] = [o for o in lot["objets"] if o["id"] != "neuf-projet"]
+r = recevoir(m, lot, "projet retiré")
+ok("un projet abandonné disparaît", (un["table"], "neuf-projet") not in r and depart <= set(r))
+
+# même numéro, identifiant différent
+m = neuf("meme_numero")
+f = m.present(c.FILIERE, fi)
+
+
+def autre(numero, commune, ident="autre-filiere"):
+    lot = lot_de(m, fi); lot["objets"] = []
+    lot["filiere"]["id"] = lot["filiere"]["v"]["id"] = ident
+    lot["filiere"]["v"].update(numero=numero, insee_commune=commune)
+    return lot
+
+
+lot = autre(f["v"]["numero"], f["v"]["insee_commune"])
+voisine = e.meme_numero(m, lot)
+ok("même numéro et même commune : reconnue", voisine and voisine["id"] == fi)
+ok("numéro autre, commune autre, ou vide : pas reconnue", not any(e.meme_numero(m, autre(*x)) for x in (("Z-99", f["v"]["insee_commune"]), (f["v"]["numero"], "63000"), (None, f["v"]["insee_commune"]), (f["v"]["numero"], None))))
+lot = lot_de(m, fi); lot["filiere"]["id"] = lot["filiere"]["v"]["id"] = "autre-filiere"
+lot["ignores"] = [("autre-filiere", "commentaire")]
+for o in lot["objets"]:
+    if "id_filiere" in o["v"]:
+        o["v"]["id_filiere"] = "autre-filiere"
+e.rattacher(lot, fi)
+ok("rattacher suit aussi ce qui a été ignoré", lot["ignores"] == [(fi, "commentaire")])
+r = recevoir(m, lot, "même numéro")
+ok("rattachée : l'identifiant d'ici reste, pas de doublon", m.present(c.FILIERE, "autre-filiere") is None and len(r) == len(depart) + 1)
+m.appliquer(e.ops_import(m, autre(f["v"]["numero"], f["v"]["insee_commune"])), "Importer à part")
+ok("deux candidates : aucune n'est choisie", e.meme_numero(m, autre(f["v"]["numero"], f["v"]["insee_commune"], "troisieme")) is None)
+
+# version future
+m = neuf("version")
+f = m.present(c.FILIERE, fi)
+exporte = sortie / "version_1.0.gml"; e.exporter(m, f, exporte, "gml")
+t = exporte.read_text("utf-8").replace("<anc:VersionModele>1.0<", "<anc:VersionModele>1.1<")
+bloc = re.search(r"(?s)<anc:Traitement gml:id=.*?</anc:Traitement>", t).group(0)
+t = t.replace(bloc, re.sub(r"<anc:Type>\w+", "<anc:Type>filtre_du_futur", bloc)).replace("<anc:Geometrie>", "<anc:Couleur>bleu</anc:Couleur><anc:Geometrie>", 1)
+(sortie / "version_1.1.gml").write_text(t, "utf-8")
+lot = e.lire(sortie / "version_1.1.gml")[0]
+ok("1.1 : lue, l'inconnu signalé", any("1.1" in n for n in lot["notes"]) and any("filtre_du_futur" in n for n in lot["notes"]) and lot["ignores"], lot["notes"])
+r = recevoir(m, lot, "version 1.1")
+ok("1.1 : l'objet au type inconnu reste dans le fichier", depart <= set(r), "%d avant, %d après" % (len(depart), len(r) - 1))
+ok("1.1 : la note le dit", any("ne lit pas" in n for n in lot["notes"]), lot["notes"][-1:])
+liens = lambda objets: sorted((o["id"], o["v"].get("id_debut") or "", o["v"].get("id_fin") or "") for o in objets if o["table"] == c.CONDUITE)
+avant_liens = liens(neuf("version_liens").objets(fi))
+ok("1.1 : les conduites d'ici gardent leurs liens", liens(r.values()) == avant_liens, str([x for x in avant_liens if x not in liens(r.values())])[:150])
+# un champ inconnu seul ne bloque aucune suppression
+m = neuf("champ_inconnu")
+lot = lot_de(m, fi); parti = next(o for o in lot["objets"] if o["table"] in c.OUVRAGES)
+lot["objets"] = [o for o in lot["objets"] if o is not parti]; lot["ignores"] = [(lot["objets"][0]["id"], "")]
+r = recevoir(m, lot, "champ inconnu")
+ok("champ inconnu seul : l'absent est supprimé", (parti["table"], parti["id"]) not in r)
+ok("aucune conduite ne pointe vers l'absent", not any(parti["id"] in (o["v"].get("id_debut"), o["v"].get("id_fin")) for o in r.values()))
+# un projet abandonné auquel une conduite d'ici est reliée : le lien est vidé
+m = neuf("projet_lie")
+tuyau = next(o for o in m.objets(fi) if o["table"] == c.CONDUITE)
+p1 = g.copie(ouvrages[0], etat_service="projete", constat=None); p1["id"] = p1["v"]["id"] = "neuf-projet"
+m.appliquer([(None, p1), (tuyau, g.copie(tuyau, id_fin="neuf-projet"))], "Projet")
+lot = lot_de(m, fi); lot["objets"] = [o for o in lot["objets"] if o["id"] not in ("neuf-projet", tuyau["id"])]
+reste = g.copie(ouvrages[0], etat_service="projete", constat=None); reste["id"] = reste["v"]["id"] = "autre-projet"; lot["objets"].append(reste)
+r = recevoir(m, lot, "projet lié")
+ok("la conduite gardée ne pointe plus vers le projet parti", (c.CONDUITE, tuyau["id"]) in r and not r[(c.CONDUITE, tuyau["id"])]["v"].get("id_fin"))
+# contour redessiné d'un ouvrage existant, dans un fichier qui contient un projet : un seul contour, le nouveau
+m = neuf("contour")
+lot = lot_de(m, fi); contour = next(o for o in lot["objets"] if o["table"] == c.CONTOUR)
+nouveau = g.copie(contour); nouveau["id"] = nouveau["v"]["id"] = "contour-neuf"
+p1 = g.copie(ouvrages[0], etat_service="projete", constat=None); p1["id"] = p1["v"]["id"] = "neuf-projet"
+lot["objets"] = [o for o in lot["objets"] if o is not contour] + [nouveau, p1]
+r = recevoir(m, lot, "contour redessiné")
+siens = [o["id"] for k, o in r.items() if k[0] == c.CONTOUR and o["v"]["id_ouvrage"] == contour["v"]["id_ouvrage"]]
+ok("contour redessiné : un seul, le nouveau", siens == ["contour-neuf"], siens)
+
+# nouvelle signature
+m = neuf("signature")
+f, objets = m.present(c.FILIERE, fi), m.objets(fi)
+moi = {"organisme": f["v"]["organisme"], "date_dessin": "2027-01-15", "redacteur": "A"}
+etranger = dict(moi, organisme="Autre organisme")
+ok("reçue et non modifiée : rien n'est demandé", not e.a_resigner(f, objets, etranger) and not e.a_resigner(f, objets, moi))
+change = [g.copie(objets[0], organisme="Autre organisme", date_dessin="2027-01-15")] + objets[1:]
+ok("modifiée par un autre organisme (le mien) : demandé", e.a_resigner(f, change, etranger))
+ok("modifiée par mon organisme un autre jour : demandé", e.a_resigner(f, [g.copie(objets[0], date_dessin="2027-01-15")] + objets[1:], moi))
+ok("modification faite par d'autres : rien", not e.a_resigner(f, change, dict(moi, organisme="Troisième")))
+repris = g.copie(f, organisme="Bureau d'études", date_dessin="2027-02-01")      # reçue d'un bureau d'études qui l'a signée ; mes objets sont plus anciens
+ok("reçue d'un autre, mes anciennes signatures : rien", not e.a_resigner(repris, objets, moi))
+ok("même jour, filière d'un autre : demandé", e.a_resigner(g.copie(f, organisme="Bureau d'études"), objets, moi))
+ok("suppression seule : demandé", e.a_resigner(f, objets, etranger, True) and e.a_resigner(f, objets, moi, True))
+ok("suppression le jour de ma signature : rien", not e.a_resigner(f, objets, dict(moi, date_dessin=f["v"]["date_dessin"]), True))
+
+# avertissements regroupés
+k = [o for o in m.objets(fi) if o["table"] == c.CONDUITE][:2]
+m.appliquer([(o, dict(g.copie(o), pts=[o["pts"][0], o["pts"][0]])) for o in k], "Écraser")
+dites = e.verifier(m.objets(fi), m.present(c.FILIERE, fi))
+ok("avertissements regroupés, sans identifiant", "Conduite : longueur nulle (2 cas)." in dites and not any(o["id"][:8] in d for o in k for d in dites), dites)
+
+m = garde
+
+# ------------------------------------------------------------ fichiers plus anciens : ce que leur version ne décrit pas n'est pas supprimé
+garde = m
+for version, commit in (("0.1", "a678a19"), ("0.2", "584ba86"), ("0.3", "b745294")):
+    for sorte in ("gml", "gpkg"):
+        nom = "%s %s" % (sorte, version); p = sortie / ("exemple_%s.%s" % (version, sorte)); p.write_bytes(git("%s:telechargement/flash_anc_exemple.%s" % (commit, sorte)))
+        m = neuf("ancien_%s_%s" % (sorte, version))
+        lot = next(l for l in e.lire(p) if l["filiere"]["v"]["numero"] == "EX-1"); fi = lot["filiere"]["id"]
+        ok("%s : même filière qu'ici" % nom, m.present(c.FILIERE, fi) is not None)
+        autour = {o["id"] for o in m.objets(fi) if o["table"] == c.AUTOUR}
+        signe = lambda: tuple(m.present(c.FILIERE, fi)["v"].get(k) for k in ("organisme", "date_dessin"))
+        depart_signe = signe()
+        r = recevoir(m, lot, "ancien %s" % nom)    # vérifie aussi que l'annulation redonne le départ
+        ok("%s : ce qui entoure l'installation reste" % nom, autour and autour <= {o["id"] for o in m.objets(fi) if o["table"] == c.AUTOUR}, (autour,))
+        ok("%s : l'organisme et la date restent" % nom, signe() == depart_signe and all(depart_signe), (depart_signe, signe()))
+    f, m = travail("ancien_neuf_%s" % version)
+    vide = tout(m)
+    for l in e.lire(sortie / ("exemple_%s.gml" % version)):
+        m.appliquer(e.ops_import(m, l), "Importer"); m.annuler()
+    ok("gml %s dans un fichier neuf : l'annulation redonne le départ" % version, tout(m) == vide)
+m = neuf("actuel_sans_autour")
+fi = next(f["id"] for f in m.filieres() if f["v"]["numero"] == "EX-1")
+lot = lot_de(m, fi); lot["objets"] = [o for o in lot["objets"] if o["table"] != c.AUTOUR]
+r = recevoir(m, lot, "actuel sans autour")
+ok("fichier actuel sans objet « Autour » : ils sont supprimés", not [k for k in r if k[0] == c.AUTOUR])
+m = garde
 
 # ------------------------------------------------------------ rien ne traîne
 ok("module d'un autre plugin intact", sys.modules.get("gpkg_vers_gml") is intrus)

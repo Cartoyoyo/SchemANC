@@ -163,7 +163,32 @@ def verifier(objets, filiere):
     n = _bouts_libres(objets)
     if n:
         res.append(_nb(n, "1 conduite n'arrive sur rien.", "%d conduites n'arrivent sur rien."))
-    return res
+    return res + _avertir([filiere] + objets)
+
+
+def _avertir(objets):
+    """Les avertissements de Flash-ANC, regroupés : « Conduite : longueur nulle (2 cas). », sans les identifiants."""
+    vers_gml = _convertisseurs()[0]
+    geometrie = lambda o: ogr.CreateGeometryFromWkt(_wkt(o)) if o.get("anneaux") or o.get("pts") else None
+    n = Counter()
+    for phrase in vers_gml.avertissements([(o["table"], str(o["id"]), o["v"], geometrie(o)) for o in objets]):
+        m = re.match(r"(.+?) [^ ]* : (.*)$", phrase)
+        n["%s : %s" % (m.group(1).capitalize(), m.group(2)) if m else phrase] += 1
+    return ["%s (%d cas)." % (p, k) if k > 1 else p + "." for p, k in n.items()]
+
+
+def a_resigner(filiere, objets, moi, supprime=False):
+    """True si la filière a été changée ici après sa signature : un objet signé par mon organisme à une date plus récente que celle de la filière, ou le
+    même jour alors qu'elle porte un autre organisme. Un travail plus ancien que la signature de la filière n'est pas une modification.
+    Une suppression ne laisse aucune signature : supprime la signale."""
+    mien, v = str(moi.get("organisme") or ""), filiere["v"]
+    le, sien = str(v.get("date_dessin") or ""), str(v.get("organisme") or "")
+    apres = lambda jour: jour > le or (jour == le and sien != mien)
+    if not mien:
+        return supprime
+    if supprime and apres(str(moi.get("date_dessin") or "")):
+        return True
+    return any(o["table"] in SIGNES and o["v"].get("organisme") == mien and apres(str(o["v"].get("date_dessin") or "")) for o in objets)
 
 
 # ---------------------------------------------------------------- export
@@ -405,32 +430,55 @@ def _lots(objets, notes):
     return list(lots.values())
 
 
+def _non_decrit(chemin, vers_gml):
+    """(tables, champs) qu'un GeoPackage reçu n'a pas parce qu'il date d'une version plus ancienne."""
+    tables, champs = vers_gml.apports_apres("0.0")
+    try:
+        ds = gdal.OpenEx(str(chemin), gdal.OF_VECTOR | gdal.OF_READONLY)
+    except RuntimeError:
+        return set(), set()    # la lecture qui suit dira que le fichier est abîmé
+    filieres = ds.GetLayerByName(FILIERE)
+    if filieres is None:
+        return set(), set()
+    d = filieres.GetLayerDefn()
+    presents = {d.GetFieldDefn(i).GetName() for i in range(d.GetFieldCount())}
+    return {t for t in tables if ds.GetLayerByName(t) is None}, champs - presents
+
+
 def _lire(chemin, dossier):
-    copie, notes = dossier / "recu.gpkg", []
+    copie, notes, ignores = dossier / "recu.gpkg", [], []
     with open(chemin, "rb") as f:
         debut = f.read(len(SQLITE))
+    vers_gml, vers_gpkg = _convertisseurs()
     if debut == SQLITE:
         # lecture d'une copie : SQLite ne crée alors ni -wal ni -shm à côté du fichier reçu
         for suite in ("", "-wal", "-journal"):
             if os.path.exists(str(chemin) + suite):
                 shutil.copyfile(str(chemin) + suite, str(copie) + suite)
+        non_decrit = _non_decrit(copie, vers_gml)
     else:
         brut = chemin.read_bytes()
         if not brut.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<") or b"\x00" in brut:
             raise ErreurEchange("Ce fichier n'est ni un GML ni un GeoPackage Flash-ANC.")
-        vers_gml, vers_gpkg = _convertisseurs()
+        infos = {}
         try:
-            vers_gpkg.convertir(chemin, copie, MODELE)
+            vers_gpkg.convertir(chemin, copie, MODELE, nouveautes=notes, ignores=ignores, fichier=infos)
         except vers_gpkg.Erreurs as e:
             raise _refus(e, "Ce GML n'est pas un fichier Flash-ANC correct :")
         except RuntimeError as e:
             if "UNIQUE" not in str(e):
                 raise
             raise ErreurEchange("Ce fichier donne le même identifiant à plusieurs objets.")
-        anciennes = [a for a in vers_gml.LISIBLES if ('/gml/%s"' % a).encode() in brut]
-        if anciennes:
-            notes.append("Fichier de la version %s de Flash-ANC." % anciennes[0])
-    return _lots(_objets_du_gpkg(copie, notes), notes)
+        if infos.get("version") in vers_gml.LISIBLES:
+            notes.append("Fichier de la version %s de Flash-ANC." % infos["version"])
+        non_decrit = vers_gml.apports_apres(infos.get("version"))
+    objets = _objets_du_gpkg(copie, notes)
+    notes += _avertir(objets)
+    lots = _lots(objets, notes)
+    for lot in lots:
+        lot["ignores"] = ignores     # ce qu'une version plus récente apporte et qui n'a pas été lu : rien ne sera supprimé
+        lot["non_decrit"] = non_decrit     # ce que la version du fichier ne sait pas décrire : rien ne sera supprimé non plus
+    return lots
 
 
 def lire(chemin):
@@ -446,6 +494,81 @@ def deja_la(magasin, lot):
     return magasin.present(FILIERE, lot["filiere"]["id"]) is not None
 
 
+def meme_numero(magasin, lot):
+    """La seule filière du fichier de travail qui porte le même numéro et la même commune, sous un autre identifiant ; None sinon."""
+    cle = lambda o: tuple(str(o["v"].get(k) or "").strip().upper() for k in ("numero", "insee_commune"))
+    voulu = cle(lot["filiere"])
+    if not all(voulu) or deja_la(magasin, lot):
+        return None
+    trouvees = [f for f in magasin.filieres() if cle(f) == voulu]
+    return trouvees[0] if len(trouvees) == 1 else None
+
+
+def rattacher(lot, ident):
+    """La filière reçue prend l'identifiant de la filière locale reconnue par son numéro."""
+    ancien = lot["filiere"]["id"]
+    lot["ignores"] = [(ident if i == ancien else i, champ) for i, champ in lot.get("ignores") or []]
+    lot["filiere"]["id"] = lot["filiere"]["v"]["id"] = ident
+    for o in lot["objets"]:
+        if "id_filiere" in o["v"]:
+            o["v"]["id_filiere"] = ident
+
+
+def _projete(o):
+    return o["v"].get("etat_service") == "projete"
+
+
+def _garder_l_existant(avant, apres, lot):
+    """Un objet projeté ne remplace ni ne supprime un objet existant ; ce que la lecture a ignoré, ou que la version du fichier
+    ne sait pas décrire, n'est pas absent. Renvoie les clés de avant à ne pas supprimer, et complète apres avec ce qui est gardé tel quel."""
+    ignores = lot.get("ignores") or []
+    tables, champs = lot.get("non_decrit") or ((), ())
+    projet = any(_projete(o) for o in lot["objets"])
+    for ident, champ in ignores:     # une valeur ou un lien non lu : ce qui est ici reste
+        for cle, o in apres.items():
+            if champ and cle[1] == ident and cle in avant:
+                o["v"][champ] = avant[cle]["v"].get(champ)
+    for cle, o in apres.items():    # un champ que la version du fichier n'a pas reste vide : la valeur d'ici reste
+        for champ in champs:
+            if cle in avant and champ in avant[cle]["v"] and o["v"].get(champ) in (None, ""):
+                o["v"][champ] = avant[cle]["v"][champ]
+    hors = {cle for cle in avant if cle[0] in tables and cle not in apres}
+    partis = {cle[1] for cle in hors}
+    for cle, o in apres.items():    # une conduite d'ici reliée à un objet que le fichier ne peut pas décrire le reste
+        if cle[0] == CONDUITE and cle in avant:
+            for lien in LIENS:
+                if not o["v"].get(lien) and avant[cle]["v"].get(lien) in partis:
+                    o["v"][lien] = avant[cle]["v"][lien]
+    non_lus = {ident for ident, champ in ignores if champ is None}
+    if not projet and not non_lus and not hors:
+        return set()
+    existants = {cle for cle, o in avant.items() if cle[0] not in (FILIERE, CONTOUR) and not _projete(o)}
+    remplaces = {cle for cle in existants if projet and cle in apres and _projete(apres[cle])}
+    absents = {cle for cle in avant if cle[0] not in (FILIERE, CONTOUR) and cle not in apres and (cle[1] in non_lus or projet and cle in existants)} | hors
+    for cle in remplaces:
+        apres[cle] = gestes.copie(avant[cle])
+    intacts = {c[1] for c in remplaces}
+    for cle in [c for c, o in apres.items() if c[0] == CONTOUR and o["v"].get("id_ouvrage") in intacts and c not in avant]:
+        del apres[cle]      # le contour d'un projet ne s'ajoute pas à un ouvrage existant
+    apportes = {o["v"].get("id_ouvrage") for c, o in apres.items() if c[0] == CONTOUR}     # un contour redessiné remplace l'ancien
+    gardes = {c[1] for c in absents} | ({c[1] for c in existants} if projet else set())
+    for cle, o in avant.items():     # les contours suivent leur ouvrage
+        if cle[0] == CONTOUR:
+            ouvrage = o["v"].get("id_ouvrage")
+            if ouvrage in intacts or (cle not in apres and ouvrage in gardes and ouvrage not in apportes):
+                absents.add(cle)
+                apres.pop(cle, None)
+    if projet:
+        for cle in [c for c in avant if c[0] == FILIERE and c in apres]:     # la filière d'ici reste ; le fichier ne fait que la compléter
+            recue = apres[cle]["v"]
+            apres[cle] = gestes.copie(avant[cle], **{k: x for k, x in recue.items() if x not in (None, "") and avant[cle]["v"].get(k) in (None, "")})
+    n = len(remplaces) + len([c for c in absents if c[0] != CONTOUR])
+    if n:
+        pourquoi = "le fichier contient un projet" if projet else "le fichier a des éléments que SchémANC ne lit pas" if non_lus else "sa version de Flash-ANC ne les décrit pas"
+        lot["notes"].append(_nb(n, "1 objet existant gardé : %s." % pourquoi, "%%d objets existants gardés : %s." % pourquoi))
+    return absents
+
+
 def ops_import(magasin, lot, remplacer=False):
     """Opérations pour magasin.appliquer : crée la filière du lot, ou remplace celle qui porte le même identifiant."""
     ident = lot["filiere"]["id"]
@@ -456,6 +579,7 @@ def ops_import(magasin, lot, remplacer=False):
     apres = {(o["table"], o["id"]): gestes.copie(o) for o in [lot["filiere"]] + lot["objets"]}
     if any(cle not in avant and magasin.present(*cle) for cle in apres):
         raise ErreurEchange("Import impossible : un identifiant de ce fichier est déjà pris dans votre fichier.")
+    gardes = _garder_l_existant(avant, apres, lot) if ancienne else set()
     for cle, o in apres.items():    # la parcelle et les commentaires ne voyagent pas : ceux déjà saisis ici restent
         for champ in ("idu", "commentaire"):
             if cle in avant and not o["v"].get(champ) and avant[cle]["v"].get(champ):
@@ -465,5 +589,12 @@ def ops_import(magasin, lot, remplacer=False):
             o["v"][REDACTEUR] = a.get(REDACTEUR) if all(a.get(k) == o["v"].get(k) for k in RECENTES) else None
     # un objet présent des deux côtés est MODIFIÉ : « supprimer puis créer » le même identifiant ne s'annulerait pas
     rang = {CONTOUR: 0, CONDUITE: 1}
-    partent = sorted((c for c in avant if c not in apres), key=lambda c: rang.get(c[0], 2))
+    partent = sorted((c for c in avant if c not in apres and c not in gardes), key=lambda c: rang.get(c[0], 2))
+    disparus = {c[1] for c in partent}
+    for cle in list(apres) + [c for c in gardes if c not in apres]:     # aucune conduite ne pointe vers un objet qui part
+        if cle[0] == CONDUITE:
+            o = apres.get(cle) or avant[cle]
+            morts = [k for k in LIENS if o["v"].get(k) in disparus]
+            if morts:
+                apres[cle] = gestes.copie(o, **dict.fromkeys(morts))
     return [(avant[c], None) for c in partent] + [(avant.get(c), o) for c, o in apres.items()]

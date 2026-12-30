@@ -85,6 +85,13 @@ def jouer(epsg):
     clic(px((X - 15, Y))); touche(Qt.Key.Key_Delete); ok("Suppr efface, la conduite reste sans lien", de(fosse) is None and de(k1)["v"]["id_debut"] is None)
     p0 = de(k1)["pts"][0]; o.regler("ouvrage", ("anc_dispositif_agree", "microstation")); t = c.TYPES["anc_dispositif_agree", "microstation"]; clic(dec(px((p0[0] - t.taille * .44, p0[1])), 5, 4)); ms = o.sel
     ok("un ouvrage posé près d'un bout libre s'y colle et s'y relie", de(k1)["v"]["id_debut"] == ms and math.dist(de(k1)["pts"][0], port(ms, 1)) < 0.002); photo("remplace")
+    o.regler("ouvrage", ("anc_pretraitement", "fosse_toutes_eaux")); clic(px((X - 18, Y - 12))); f2 = o.sel
+    o.regler("ouvrage", ("anc_ventilation", "primaire")); clic(px((X - 6, Y - 2))); vp = o.sel
+    haut = g.pourtour(de(f2), (X - 17, Y))[1]
+    o.regler("conduite", ("anc_canalisation", "ventilation")); clic(dec(px(haut), 0, -3)); clic(px(port(vp, 0))); kv = o.sel
+    ok("ventilation tracée depuis le bord de la fosse", de(kv) and de(kv)["v"]["id_debut"] == f2 and de(kv)["v"]["id_fin"] == vp and g.pourtour(de(f2), de(kv)["pts"][0])[0] < 1e-4 and g.port_proche(de(f2), de(kv)["pts"][0], 0.05) is None); photo("ventilation")
+    o.regler("selection"); clic(px([(u + w) / 2 for u, w in zip(*de(kv)["pts"])])); bas = g.pourtour(de(f2), (X - 19, Y - 30))[1]; tire(px(de(kv)["pts"][0]), dec(px(bas), 0, 3))
+    ok("son bout glisse sur le bord de la fosse", g.pourtour(de(f2), de(kv)["pts"][0])[0] < 1e-4 and math.dist(de(kv)["pts"][0], bas) < 0.3 and de(kv)["v"]["id_debut"] == f2, (de(kv)["pts"][0], bas))
     k.unsetMapTool(o); o.fermer(); m.change.disconnect(recharge)
     while m.peut_annuler and m.peut_annuler != "Nouvelle": m.annuler()
     ok("tout s'annule", not ob())

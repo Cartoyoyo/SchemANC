@@ -244,7 +244,10 @@ class OutilDessin(QgsMapTool):
 
     def _vise(self, p, tol):
         """Accroche du tracé en cours : sortie d'un ouvrage au départ, entrée à l'arrivée."""
-        return g.accroche(self.objets, p, tol, bout="E", depuis=self._trace[-1]["xy"]) if self._trace else g.accroche(self.objets, p, tol)
+        code = self.type[1] if self.type else None
+        if self._trace:
+            return g.accroche(self.objets, p, tol, bout="E", depuis=self._trace[-1]["xy"], code=code, pris=self._trace[0].get("ouvrage"))
+        return g.accroche(self.objets, p, tol, code=code)
 
     def _ops_pose(self, p, tol):
         return g.poser_sur(self.objets, self.filiere, *self.type, p, self.etat, tol)
@@ -269,7 +272,8 @@ class OutilDessin(QgsMapTool):
             self._dire("Orientation : %g°. Maj : au dixième de degré." % self._apercu[0][1]["v"]["rotation"] if self._apercu else None)
         elif quoi == "sommet":
             bout = self._glisse[2] in (0, len(o["pts"]) - 1)
-            self._accroche = g.accroche(self.objets, p, tol, sauf=o["id"], bout="E" if self._glisse[2] else "S", depuis=o["pts"][-2 if self._glisse[2] else 1]) if bout else None
+            self._accroche = g.accroche(self.objets, p, tol, sauf=o["id"], bout="E" if self._glisse[2] else "S", depuis=o["pts"][-2 if self._glisse[2] else 1],
+                                        code=o["v"].get("type"), pris=o["v"].get("id_debut" if self._glisse[2] else "id_fin")) if bout else None
             self._apercu = g.deplacer_sommet(self.objets, o["id"], self._glisse[2], self._accroche or {"xy": p})
 
     def canvasReleaseEvent(self, e):

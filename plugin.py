@@ -143,6 +143,7 @@ class SchemANC(QObject):
 
     def _brancher(self, couches):
         self.magasin = self.filiere = self._attente = None
+        self._effaces = set()     # filières où un objet a été effacé : une suppression ne laisse aucune signature
         try:
             if couches:
                 self.magasin = Magasin(couches, self)
@@ -452,7 +453,10 @@ class SchemANC(QObject):
         self._rendre_clavier()
         ops = g.signer(ops, self._moi(), ident)
         try:
-            return self.magasin.appliquer(ops, libelle)
+            fait = self.magasin.appliquer(ops, libelle)
+            if any(b is None and a and a["table"] != CONTOUR for a, b in ops):
+                self._effaces.add(self.filiere)
+            return fait
         except ErreurMagasin as e:
             self.alerter(e)
             self._recharger()
@@ -488,7 +492,7 @@ class SchemANC(QObject):
     # ------------------------------------------------------------ échange et plan
     def importer(self):
         from . import echange
-        from .panneau import demander_remplacer
+        from .panneau import demander_meme, demander_remplacer, montrer_notes
         if not self.magasin:
             return
         c = self._choisir_chemin("Importer une filière", "Flash-ANC (*.gml *.gpkg)")
@@ -502,7 +506,16 @@ class SchemANC(QObject):
                 numero = lot["filiere"]["v"].get("numero") or "Sans numéro"
                 if remplacer and not demander_remplacer(self.panneau, numero):
                     continue
+                voisine = None if remplacer else echange.meme_numero(self.magasin, lot)
+                if voisine:
+                    choix = demander_meme(self.panneau, numero)
+                    if not choix:
+                        continue
+                    if choix == "remplacer":
+                        echange.rattacher(lot, voisine["id"])
+                        remplacer = True
                 self.magasin.appliquer(echange.ops_import(self.magasin, lot, remplacer), "Importer %s" % numero)
+                self._effaces.discard(lot["filiere"]["id"])     # la filière vient d'être remplacée : ses effacements d'avant ne comptent plus
                 recu.append(lot["filiere"]["id"])
                 notes += lot["notes"]
         except (echange.ErreurEchange, ErreurMagasin) as e:
@@ -511,7 +524,10 @@ class SchemANC(QObject):
         if recu:
             self.ouvrir_filiere(recu[0])
             self.prendre("selection")
+            notes = list(dict.fromkeys(notes))     # les remarques communes à tout le fichier reviennent à chaque filière
             self.dire(" ".join(["%d filière%s importée%s." % (len(recu), *(["s" if len(recu) > 1 else ""] * 2))] + notes[:3]), duree=10)
+            if notes:
+                montrer_notes(self.panneau, "Import", notes)
 
     def exporter(self):
         from . import echange
@@ -525,7 +541,7 @@ class SchemANC(QObject):
             return
         nom = re.sub(r"[^\w-]+", "_", f["v"].get("numero") or "filiere")
         c = self._choisir_chemin("Exporter la filière", "GML (*.gml)" if sorte == "gml" else "GeoPackage (*.gpkg)", "%s.%s" % (nom, sorte))
-        if not c:
+        if not c or not self._resigner(f):
             return
         try:
             r = echange.exporter(self.magasin, f, c, sorte)
@@ -533,6 +549,30 @@ class SchemANC(QObject):
             self.alerter(e)
             return
         self.dire(" ".join(["Fichier enregistré : %s." % c.name] + r["notes"][:3]), Qgis.MessageLevel.Success, 10)
+
+    def _resigner(self, f):
+        """Avant l'export d'une filière changée après sa signature : propose de la signer. False = ne pas exporter."""
+        from . import echange
+        from .panneau import demander_signer
+        actuelle = self.magasin.present(FILIERE, f["id"])
+        if not actuelle or not echange.a_resigner(actuelle, self.magasin.objets(f["id"]), self._moi(), f["id"] in self._effaces):
+            return True
+        choix = demander_signer(self.panneau, phrase_signature(actuelle["v"]))
+        if choix != "signer":
+            return choix == "sans"
+        if not self._moi()["organisme"]:
+            self.reglages(redemander=True)
+        moi = self._moi(filiere=True)
+        if not moi["organisme"]:
+            self.alerter("La filière n'est pas signée : l'organisme manque dans les réglages.")
+            return False
+        try:
+            self.magasin.appliquer([(actuelle, g.copie(actuelle, **moi))], "Signer la filière")
+        except ErreurMagasin as e:
+            self.alerter(e)
+            return False
+        self._effaces.discard(f["id"])
+        return True
 
     def imprimer(self):
         from .plan import FenetrePlan

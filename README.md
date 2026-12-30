@@ -4,7 +4,7 @@
 
 **Dessiner une filière d'assainissement non collectif dans QGIS, l'imprimer et l'échanger**
 
-[![Version](https://img.shields.io/badge/version-1.0-blue)](metadata.txt)
+[![Version](https://img.shields.io/badge/version-1.01-blue)](metadata.txt)
 [![QGIS](https://img.shields.io/badge/QGIS-3.44%20et%204-green?logo=qgis&logoColor=white)](https://qgis.org)
 [![Licence](https://img.shields.io/badge/licence-GPL%20v3-orange)](LICENSE)
 [![Format](https://img.shields.io/badge/format-Flash--ANC%201.0-brown)](https://github.com/Cartoyoyo/Flash-ANC)
@@ -180,6 +180,7 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 
 | Version | Date | Contenu |
 |---|---|---|
+| **1.01** | 30/12/2026 | Ventilation et gaine électrique accrochées sur tout le pourtour des dessins, icônes revues, choix à l'import d'une filière de même numéro, signature proposée avant l'export, anciens fichiers Flash-ANC reçus sans rien supprimer de ce qu'ils ne décrivent pas |
 | **1.0** | 27/12/2026 | Première version : dessin, fiches, plan PDF, import et export Flash-ANC 1.0 |
 
 ## English

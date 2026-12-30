@@ -3,6 +3,7 @@
 
 Usage, avec le Python de QGIS :  python-qgis-ltr.bat gpkg_vers_gml.py entree.gpkg sortie.gml [producteur]
 Le GeoPackage est lu sans être modifié. La conversion refuse tout ce que la lecture du GML refuserait : toutes les erreurs sont affichées et aucun fichier n'est écrit.
+Elle avertit, sans refuser, de ce qui paraît faux et de ce qui ne sera pas transmis.
 """
 import datetime, html, math, re, sys
 from pathlib import Path
@@ -10,7 +11,14 @@ from pathlib import Path
 VERSION = "1.0"
 class Refus(Exception): """Export refusé : le message dit pourquoi."""
 LISIBLES = ("0.3", "0.2", "0.1")   # versions plus anciennes que l'on sait encore lire ; la 1.0 ajoute des métiers à la 0.3 : la 0.2 ajoute anc_environnement, la 0.3 ajoute organisme et date_dessin, sur la filière et sur chaque objet
-NS = "https://github.com/Cartoyoyo/Flash-ANC/gml/" + VERSION
+ADRESSE = "https://github.com/Cartoyoyo/Flash-ANC/gml/"
+NS = ADRESSE + VERSION.split(".")[0] + ".0"    # une adresse par version majeure : les 1.x gardent .../gml/1.0
+
+def versions():
+    """Les versions lues en entier : de la première de la même majeure à celle des outils."""
+    majeur, mineur = VERSION.split(".")
+    return ["%s.%d" % (majeur, i) for i in range(int(mineur) + 1)]
+
 XSD = "flash_anc.xsd"
 # table du GeoPackage -> (classe GML, classe StaR-Elec dont elle s'inspire)
 CLASSES = {"anc_filiere": ("Filiere", "ReseauUtilite"), "anc_regard": ("Regard", "Regard"), "anc_pretraitement": ("Pretraitement", "Conteneur"), "anc_traitement": ("Traitement", "Conteneur"),
@@ -29,6 +37,15 @@ SANS_SIGNATURE = ("0.2", "0.1")   # versions qui ne demandaient pas qui a dessin
 SIGNATURE = ("organisme", "date_dessin")   # obligatoires sur la filière depuis la 0.3 : qui a dessiné, et quand
 DATES = {"date_dessin"}   # écrites AAAA-MM-JJ
 NON_ECHANGES = {"idu"}   # la parcelle reste dans le GeoPackage : elle permet de retrouver le propriétaire (décision du 27/12/2026)
+# ce que chaque version a apporté : un fichier plus ancien ne le connaît pas, et son absence n'est pas une suppression
+APPORTS = {"0.2": ({"anc_environnement"}, ()), "0.3": (set(), SIGNATURE)}
+
+def apports_apres(version):
+    """(tables, champs) apparus après cette version."""
+    rang = lambda v: tuple(int(x) for x in v.split("."))
+    apres = [a for v, a in APPORTS.items() if version and rang(v) > rang(version)]
+    return {t for tables, _c in apres for t in tables}, {c for _t, champs in apres for c in champs}
+
 LIENS = {"id_filiere": "filiere", "id_debut": "ouvragedebut", "id_fin": "ouvragefin"}   # liens internes : xlink:href="#..."
 ordre = lambda champs: [c for c in LIENS if c in champs] + [c for c in ELEMENTS if c in champs]
 
@@ -38,12 +55,16 @@ LISTE_DU_CHAMP = {"precision_xy": "precision", "precision_z": "precision"}
 
 IDENTIFIANT = re.compile(r"[0-9A-Za-z_.-]+")   # le reste (espace, accolade, accent…) est impossible ou risqué dans un identifiant XML
 ENTIER, REEL = re.compile(r"[+-]?[0-9]+"), re.compile(r"[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?")
+ENTIER_MESURE = re.compile(r"[+-]?[0-9]+(\.0*)?")   # un diamètre peut s'écrire « 110 » ou « 110.0 »
+JOUR = re.compile(r"([0-9]{4}-[0-9]{2}-[0-9]{2})(Z|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)?")   # date d'un fichier : fuseau permis
 MAX = 10 ** 9
 BORNES = {"annee_pose": (1800, 2100), "rotation": (-MAX, MAX), "fil_eau_amont": (-1000, 5000), "fil_eau_aval": (-1000, 5000)}   # les autres nombres : de 0 à MAX
 LAMBERT93 = (0, 6000000, 1300000, 7200000)   # la France métropolitaine, largement : des degrés ou une autre projection n'y tombent jamais
 
-def nombre(genre, texte):
-    """Le nombre écrit dans un fichier d'échange. ValueError pour « nan », « inf », « 1_000 », « 3,5 » ou des chiffres non latins."""
+def nombre(genre, texte, mesure=False):
+    """Le nombre écrit dans un fichier d'échange. ValueError pour « nan », « inf », « 1_000 », « 3,5 » ou des chiffres non latins.
+    mesure : entier avec une unité (diamètre), que le schéma XSD laisse écrire « 110.0 »."""
+    if mesure and genre is int and ENTIER_MESURE.fullmatch(texte): return int(texte.split(".")[0])
     if not (ENTIER if genre is int else REEL).fullmatch(texte): raise ValueError(texte)
     v = genre(texte)
     if not math.isfinite(v): raise ValueError(texte)
@@ -82,7 +103,7 @@ def vide(v):
     return v is None or not str(v).strip()
 
 def fautes(table, vals, champs, listes, ancienne=False):
-    """[(champ, motif)] : « manque », « code », « date », « insee », « nombre » (hors limites) ou « id ». champs = ceux de la table ; ancienne : fichier 0.1 ou 0.2."""
+    """[(champ, motif)] : « manque », « code », « date », « insee », « entier », « nombre » (hors limites) ou « id ». champs = ceux de la table ; ancienne : fichier 0.1 ou 0.2."""
     res = []
     for c, (genre, obligatoire) in champs.items():
         v = vals.get(c)
@@ -98,6 +119,7 @@ def fautes(table, vals, champs, listes, ancienne=False):
             except ValueError: res.append((c, "date"))
         elif c == "insee_commune" and not ancienne and not INSEE.fullmatch(str(v)): res.append((c, "insee"))
         elif c == "id" and not IDENTIFIANT.fullmatch(str(v)): res.append((c, "id"))
+        elif genre is int and isinstance(v, float) and not v.is_integer(): res.append((c, "entier"))    # une base peut garder 110,5 dans une colonne entière
         elif genre in (int, float) and not (isinstance(v, (int, float)) and BORNES.get(c, (0, MAX))[0] <= v <= BORNES.get(c, (0, MAX))[1]): res.append((c, "nombre"))
     return res
 
@@ -148,6 +170,7 @@ def controler(objets, champs, listes):
         if table == "anc_filiere": numeros[i] = str(v.get("numero") or "").strip() or "sans numéro (%s)" % i[:8]; filiere_de[i] = i
         elif table != "anc_contour": filiere_de[i] = str(v.get("id_filiere") or "")
     if not objets: ko.append("aucune filière ni ouvrage à exporter")
+    ko += ["identifiants « %s » et « %s.geom » : le second est réservé à la géométrie du premier" % (i, i) for i in tables if i + ".geom" in tables]
     anciens, signer = False, False
     for table, i, v, g, projection in objets:
         f = filiere_de.get(str(v.get("id_ouvrage") or "") if table == "anc_contour" else i)
@@ -159,7 +182,7 @@ def controler(objets, champs, listes):
             signer |= motif == "manque" and c in SIGNATURE
             ko.append("%s : %s" % (ou, {"manque": "%s manque" % c, "code": "%s : « %s » n'est pas dans la liste" % (c, v.get(c)), "date": "%s n'est pas une date écrite AAAA-MM-JJ (%s)" % (c, v.get(c)),
                 "insee": "%s : « %s » n'est pas un code INSEE de 5 caractères (comme 03066 ou 2A004)" % (c, v.get(c)),
-                "nombre": "%s : %s est impossible (%s)" % (c, v.get(c), limites(c)), "id": "identifiant « %s » : seulement des lettres sans accent, des chiffres, « - », « _ » et « . »" % v.get(c)}[motif]))
+                "entier": "%s : %s doit être un nombre entier" % (c, v.get(c)), "nombre": "%s : %s est impossible (%s)" % (c, v.get(c), limites(c)), "id": "identifiant « %s » : seulement des lettres sans accent, des chiffres, « - », « _ » et « . »" % v.get(c)}[motif]))
         for c in ("id_filiere", "id_debut", "id_fin", "id_ouvrage"):
             if c not in champs[table] or vide(v.get(c)): continue
             motif = lien_faux(c, tables.get(str(v[c])))
@@ -172,10 +195,53 @@ def controler(objets, champs, listes):
     if signer: ko.append("à faire : dans QGIS, ouvrez la table anc_filiere et remplissez organisme et date_dessin, puis relancez.")
     return ko
 
-def convertir(entree, sortie, producteur=None, date=None, modele=None):
+def avertissements(objets):
+    """Ce qui paraît faux sans empêcher l'échange. objets = [(table, identifiant, valeurs, géométrie)] ; renvoie des phrases, sans valeur saisie."""
+    tables = {i: t for t, i, _v, _g in objets}
+    filieres = {i: (i if t == "anc_filiere" else str(v.get("id_filiere") or "")) for t, i, v, _g in objets}
+    res, demain = [], datetime.date.today() + datetime.timedelta(days=1)    # un jour de marge : l'expéditeur peut être en avance
+    for table, i, v, g in objets:
+        ou = "%s %s" % (NOMS[table], i[:8])
+        if table == "anc_canalisation":
+            debut, fin = str(v.get("id_debut") or ""), str(v.get("id_fin") or "")
+            res += ["%s : relie un objet d'une autre filière (%s)" % (ou, NOMS[tables[c]]) for c in (debut, fin) if c in tables and filieres[c] != filieres[i]]
+            if debut and debut == fin: res.append("%s : part du même objet qu'elle rejoint" % ou)
+            if g is not None and len({p[:2] for p in g.GetPoints() or []}) < 2: res.append("%s : longueur nulle" % ou)
+        if table == "anc_contour" and g is not None and not g.IsValid(): res.append("%s : le contour se croise ou un trou en sort" % ou)
+        try:
+            if datetime.date.fromisoformat(str(v.get("date_dessin") or "")) > demain: res.append("%s : la date du dessin est dans le futur" % ou)
+        except ValueError: pass
+    return res
+
+def non_transmis(ds, champs):
+    """Colonnes et tables ajoutées au GeoPackage, qui contiennent quelque chose : le GML ne les transmet pas."""
+    res = []
+    for k in range(ds.GetLayerCount()):
+        couche = ds.GetLayer(k); nom = couche.GetName()
+        if nom in ("anc_liste_valeurs", "layer_styles") or nom.startswith(("gpkg_", "qgis_", "rtree_")): continue
+        if nom not in champs:
+            if couche.GetFeatureCount(): res.append("table « %s » : elle n'est pas transmise" % nom)
+            continue
+        d = couche.GetLayerDefn()
+        en_plus = [n for n in (d.GetFieldDefn(j).GetName() for j in range(d.GetFieldCount())) if n not in champs[nom]]
+        if en_plus:
+            couche.ResetReading(); lignes = [f.items() for f in couche]
+            res += ["%s : la colonne « %s » n'est pas transmise" % (nom, n) for n in en_plus if any(not vide(v.get(n)) for v in lignes)]
+            couche.ResetReading()
+    return res
+
+def convertir(entree, sortie, producteur=None, date=None, modele=None, avis=None):
+    """avis : liste à remplir avec les avertissements."""
     from osgeo import gdal, ogr
-    ogr.UseExceptions(); champs, listes = modele_lu(modele)
-    ds = gdal.OpenEx(str(entree), gdal.OF_VECTOR | gdal.OF_READONLY); objets, classes, contours, retires = [], [], {}, 0
+    ogr.UseExceptions()
+    if producteur and INTERDITS.search(producteur): raise Refus("le nom du producteur contient un caractère interdit : rien n'a été écrit")
+    if not Path(entree).is_file(): raise Refus("fichier introuvable : %s" % entree)
+    if not Path(sortie).parent.is_dir(): raise Refus("le dossier de sortie n'existe pas : %s" % Path(sortie).parent)
+    champs, listes = modele_lu(modele)
+    try: ds = gdal.OpenEx(str(entree), gdal.OF_VECTOR | gdal.OF_READONLY)
+    except RuntimeError: ds = None
+    if ds is None: raise Refus("ce fichier n'est pas un GeoPackage, ou il est abîmé : %s" % entree)
+    objets, classes, contours, retires = [], [], {}, 0
     nid = lambda v: "id" + v
     for table, (classe, _c) in CLASSES.items():
         couche = ds.GetLayerByName(table)
@@ -189,6 +255,7 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None):
             if table == "anc_contour": contours.setdefault(v.get("id_ouvrage"), []).append(nid(i))
     ko = controler(objets, champs, listes)
     if ko: raise Refus("export refusé, rien n'a été écrit :\n - " + "\n - ".join(ko))
+    if avis is not None: avis += avertissements([o[:4] for o in objets]) + non_transmis(ds, champs)
     x = ['<?xml version="1.0" encoding="UTF-8"?>', '<gml:FeatureCollection xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:anc="%s" xsi:schemaLocation="%s %s" gml:id="Flash-ANC">' % (NS, NS, XSD)]
     def ajoute(classe, i, corps): x.append('<gml:featureMember>\n <anc:%s gml:id="%s">\n%s\n </anc:%s>\n</gml:featureMember>' % (classe, i, "\n".join("  " + c for c in corps), classe))
     ajoute("Metadonnees", "Metadonnees", ["<anc:DateCreation>%s</anc:DateCreation>" % (date or datetime.date.today().isoformat())] + (["<anc:Producteur>%s</anc:Producteur>" % html.escape(producteur, quote=False)] if producteur else []) + ["<anc:VersionModele>%s</anc:VersionModele>" % VERSION, "<anc:SRS>EPSG:2154</anc:SRS>"])
@@ -199,6 +266,7 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None):
             val = v[champ]
             if vide(val): continue
             if champ in LIENS: liens += 1; k += 1; c.append("<anc:%s xlink:href=\"%s\"/>" % (LIENS[champ], html.escape("#" + nid(str(val))))); continue
+            if isinstance(val, float) and champs[table][champ][0] is int: val = int(val)    # « 5.0 » s'écrit « 5 »
             n, u = ELEMENTS[champ]; c.append("<anc:%s%s>%s</anc:%s>" % (n, ' uom="%s"' % u if u else "", html.escape(repr(val) if isinstance(val, float) else texte(val), quote=False), n))
         c[k:k] = ['<anc:geometriesupplementaire xlink:href="#%s"/>' % j for j in contours.get(ident, [])]
         nom = "Surface2D" if table == "anc_contour" else "Geometrie"
@@ -209,5 +277,7 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None):
 if __name__ == "__main__":
     if len(sys.argv) not in (3, 4): sys.exit(__doc__)
     if Path(sys.argv[2]).exists(): sys.exit("%s existe déjà : choisissez un autre nom" % sys.argv[2])
-    try: print("%d objets, %d liens, %d parcelle(s) non transmise(s)" % convertir(*sys.argv[1:4]))
+    avis = []
+    try: print("%d objets, %d liens, %d parcelle(s) non transmise(s)" % convertir(*sys.argv[1:4], avis=avis))
     except Refus as x: sys.exit(str(x))
+    if avis: print("À vérifier, %d avertissement(s) :" % len(avis)); print("\n".join(" - " + a for a in avis))

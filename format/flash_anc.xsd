@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:anc="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" targetNamespace="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" elementFormDefault="qualified" version="1.0">
-<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Proposition de géostandard, pas un standard du CNIG. Structure inspirée de StaR-Elec v1.02 (CNIG).</documentation></annotation>
+<schema xmlns="http://www.w3.org/2001/XMLSchema" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:anc="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" targetNamespace="https://github.com/Cartoyoyo/Flash-ANC/gml/1.0" elementFormDefault="qualified" version="1.0">
+<annotation><documentation>Flash-ANC 1.0 : schéma GML d'échange de l'assainissement non collectif. Proposition de géostandard, pas un standard du CNIG. Structure inspirée de StaR-Elec v1.02 (CNIG). Révision du 30/12/2026.</documentation></annotation>
 <import namespace="http://www.opengis.net/gml/3.2" schemaLocation="http://schemas.opengis.net/gml/3.2.1/gml.xsd"/>
-<simpleType name="NaturePlanValue"><restriction base="string">
+<import namespace="http://www.w3.org/1999/xlink" schemaLocation="http://www.w3.org/1999/xlink.xsd"/>
+<simpleType name="NaturePlanValue"><restriction base="token">
  <enumeration value="schema_indicatif"><annotation><documentation>Schéma indicatif</documentation></annotation></enumeration>
  <enumeration value="recolement"><annotation><documentation>Plan de récolement</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="DessineParValue"><restriction base="string">
+<simpleType name="DessineParValue"><restriction base="token">
  <enumeration value="spanc"><annotation><documentation>SPANC</documentation></annotation></enumeration>
  <enumeration value="delegataire"><annotation><documentation>Délégataire de service public</documentation></annotation></enumeration>
  <enumeration value="bureau_etudes"><annotation><documentation>Bureau d'études</documentation></annotation></enumeration>
@@ -21,28 +22,28 @@
  <enumeration value="prestataire"><annotation><documentation>Prestataire</documentation></annotation></enumeration>
  <enumeration value="autre"><annotation><documentation>Autre</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="ConstatValue"><restriction base="string">
+<simpleType name="ConstatValue"><restriction base="token">
  <enumeration value="vu"><annotation><documentation>Vu sur place</documentation></annotation></enumeration>
  <enumeration value="suppose"><annotation><documentation>Supposé</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="EtatServiceValue"><restriction base="string">
+<simpleType name="EtatServiceValue"><restriction base="token">
  <enumeration value="projete"><annotation><documentation>Projeté</documentation></annotation></enumeration>
  <enumeration value="en_service"><annotation><documentation>En service</documentation></annotation></enumeration>
  <enumeration value="abandon"><annotation><documentation>Hors service</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="TypeReseauValue"><restriction base="string">
+<simpleType name="TypeReseauValue"><restriction base="token">
  <enumeration value="assaeu"><annotation><documentation>Eaux usées</documentation></annotation></enumeration>
  <enumeration value="assaep"><annotation><documentation>Eaux pluviales</documentation></annotation></enumeration>
  <enumeration value="assaru"><annotation><documentation>Mixte</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="MateriauValue"><restriction base="string">
+<simpleType name="MateriauValue"><restriction base="token">
  <enumeration value="beton"><annotation><documentation>Béton</documentation></annotation></enumeration>
  <enumeration value="pe"><annotation><documentation>Polyéthylène</documentation></annotation></enumeration>
  <enumeration value="prv"><annotation><documentation>Polyester (PRV)</documentation></annotation></enumeration>
  <enumeration value="mac"><annotation><documentation>Maçonné</documentation></annotation></enumeration>
  <enumeration value="inc"><annotation><documentation>Inconnu</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="MateriauConduiteValue"><restriction base="string">
+<simpleType name="MateriauConduiteValue"><restriction base="token">
  <enumeration value="pvc"><annotation><documentation>PVC</documentation></annotation></enumeration>
  <enumeration value="pvc_annele"><annotation><documentation>PVC annelé</documentation></annotation></enumeration>
  <enumeration value="pe"><annotation><documentation>Polyéthylène (PE)</documentation></annotation></enumeration>
@@ -55,52 +56,76 @@
  <enumeration value="fibrociment"><annotation><documentation>Fibrociment</documentation></annotation></enumeration>
  <enumeration value="inc"><annotation><documentation>Inconnu</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="ModeCirculationValue"><restriction base="string">
+<simpleType name="ModeCirculationValue"><restriction base="token">
  <enumeration value="gravitaire"><annotation><documentation>Gravitaire</documentation></annotation></enumeration>
  <enumeration value="refoulement"><annotation><documentation>Refoulement</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="SensValue"><restriction base="string">
+<simpleType name="SensValue"><restriction base="token">
  <enumeration value="trace"><annotation><documentation>Dans le sens du tracé</documentation></annotation></enumeration>
  <enumeration value="inconnu"><annotation><documentation>Inconnu</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="MilieuValue"><restriction base="string">
+<simpleType name="MilieuValue"><restriction base="token">
  <enumeration value="fosse"><annotation><documentation>Fossé</documentation></annotation></enumeration>
  <enumeration value="cours_eau"><annotation><documentation>Cours d'eau</documentation></annotation></enumeration>
  <enumeration value="reseau_pluvial"><annotation><documentation>Réseau pluvial</documentation></annotation></enumeration>
  <enumeration value="sol"><annotation><documentation>Sol (infiltration)</documentation></annotation></enumeration>
  <enumeration value="autre"><annotation><documentation>Autre</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="EauConsommationValue"><restriction base="string">
+<simpleType name="EauConsommationValue"><restriction base="token">
  <enumeration value="oui"><annotation><documentation>Oui</documentation></annotation></enumeration>
  <enumeration value="non"><annotation><documentation>Non</documentation></annotation></enumeration>
 </restriction></simpleType>
-<simpleType name="PrecisionValue"><restriction base="string">
+<simpleType name="PrecisionValue"><restriction base="token">
  <enumeration value="A"><annotation><documentation>Classe A</documentation></annotation></enumeration>
  <enumeration value="B"><annotation><documentation>Classe B</documentation></annotation></enumeration>
  <enumeration value="C"><annotation><documentation>Classe C</documentation></annotation></enumeration>
 </restriction></simpleType>
 <simpleType name="TexteNonVideValue"><restriction base="string">
- <pattern value="[\s\S]*\S[\s\S]*"/>
+ <pattern value="[\s\S]*[^\s\p{Z}&#x85;][\s\S]*"/>
 </restriction></simpleType>
-<simpleType name="CodeInseeValue"><restriction base="string">
+<simpleType name="CodeInseeValue"><restriction base="token">
  <pattern value="[0-9]{5}|2[AB][0-9]{3}"/>
 </restriction></simpleType>
 <simpleType name="JourSansFuseauValue"><restriction base="date">
  <pattern value="[0-9]{4}-[0-9]{2}-[0-9]{2}"/>
 </restriction></simpleType>
+<simpleType name="JourValue"><restriction base="date">
+ <pattern value="([0-9]{4}-[0-9]{2}-[0-9]{2})(Z|[+-](0[0-9]|1[0-3]):[0-5][0-9]|[+-]14:00)?"/>
+</restriction></simpleType>
+<simpleType name="SrsValue"><restriction base="token">
+ <pattern value="((.*[:/])?2154)?"/>
+</restriction></simpleType>
 <simpleType name="AnneeValue"><restriction base="integer"><minInclusive value="1800"/><maxInclusive value="2100"/></restriction></simpleType>
 <simpleType name="EntierPositifValue"><restriction base="integer"><minInclusive value="0"/><maxInclusive value="1000000000"/></restriction></simpleType>
-<complexType name="MesurePositiveValue"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="0"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/></restriction></simpleContent></complexType>
-<complexType name="MesureValue"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="-1000000000"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/></restriction></simpleContent></complexType>
+<simpleType name="VersionValue"><restriction base="token"><enumeration value="1.0"/></restriction></simpleType>
+<complexType name="MesureDEGDeMoins1000000000A1000000000Value"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="-1000000000"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="deg"/></restriction></simpleContent></complexType>
+<complexType name="MesureM2Value"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="0"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="m2"/></restriction></simpleContent></complexType>
+<complexType name="MesureM3Value"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="0"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="m3"/></restriction></simpleContent></complexType>
+<complexType name="MesureMDeMoins1000A5000Value"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="-1000"/><maxInclusive value="5000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="m"/></restriction></simpleContent></complexType>
+<complexType name="MesureMMEntiereValue"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="0"/><maxInclusive value="1000000000"/><pattern value="[+-]?[0-9]+(\.0*)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="mm"/></restriction></simpleContent></complexType>
+<complexType name="MesureMValue"><simpleContent><restriction base="gml:MeasureType"><minInclusive value="0"/><maxInclusive value="1000000000"/><pattern value="[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?"/><attribute name="uom" type="gml:UomIdentifier" use="required" fixed="m"/></restriction></simpleContent></complexType>
+<complexType name="LienValue"><attribute ref="xlink:href" use="required"/><attribute ref="xlink:type"/><attribute ref="xlink:role"/><attribute ref="xlink:arcrole"/><attribute ref="xlink:title"/><attribute ref="xlink:show"/><attribute ref="xlink:actuate"/><attribute ref="gml:remoteSchema"/><attribute name="nilReason" type="gml:NilReasonType"/><attributeGroup ref="gml:OwnershipAttributeGroup"/></complexType>
+<complexType name="PointValue"><sequence><element ref="gml:Point"/></sequence><attributeGroup ref="gml:AssociationAttributeGroup"/><attributeGroup ref="gml:OwnershipAttributeGroup"/></complexType>
+<complexType name="LigneValue"><sequence><element ref="gml:LineString"/></sequence><attributeGroup ref="gml:AssociationAttributeGroup"/><attributeGroup ref="gml:OwnershipAttributeGroup"/></complexType>
+<complexType name="SurfaceValue"><sequence><element ref="gml:Polygon"/></sequence><attributeGroup ref="gml:AssociationAttributeGroup"/><attributeGroup ref="gml:OwnershipAttributeGroup"/></complexType>
+<complexType name="ObjetType" abstract="true"><complexContent><restriction base="gml:AbstractFeatureType"><sequence>
+ <element ref="gml:metaDataProperty" minOccurs="0" maxOccurs="unbounded"/>
+ <element ref="gml:description" minOccurs="0"/>
+ <element ref="gml:descriptionReference" minOccurs="0"/>
+ <element ref="gml:identifier" minOccurs="0"/>
+ <element ref="gml:name" minOccurs="0" maxOccurs="unbounded"/>
+ <element ref="gml:boundedBy" minOccurs="0"/>
+ <element ref="gml:location" minOccurs="0"/>
+</sequence><attribute ref="gml:id" use="required"/></restriction></complexContent></complexType>
 <complexType name="MetadonneesType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="DateCreation" type="date"/>
+ <element name="DateCreation" type="anc:JourValue"/>
  <element name="Producteur" type="string" minOccurs="0"/>
- <element name="VersionModele" type="string"/>
- <element name="SRS" type="string"/>
+ <element name="VersionModele" type="anc:VersionValue"/>
+ <element name="SRS" type="anc:SrsValue"/>
 </sequence></extension></complexContent></complexType>
 <element name="Metadonnees" type="anc:MetadonneesType" substitutionGroup="gml:AbstractFeature"/>
 <element name="Filiere" type="anc:FiliereType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : ReseauUtilite</documentation></annotation></element>
-<complexType name="FiliereType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
+<complexType name="FiliereType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="Numero" type="string" minOccurs="0"><annotation><documentation>Numéro interne du service</documentation></annotation></element>
  <element name="NaturePlan" type="anc:NaturePlanValue"><annotation><documentation>Schéma indicatif ou récolement</documentation></annotation></element>
  <element name="DessinePar" type="anc:DessineParValue" minOccurs="0"><annotation><documentation>Qui a dessiné le schéma : le métier, jamais un nom de personne</documentation></annotation></element>
@@ -109,9 +134,9 @@
  <element name="CodeInsee" type="anc:CodeInseeValue"><annotation><documentation>Code INSEE de la commune, sur 5 caractères</documentation></annotation></element>
  <element name="CapaciteEH" type="anc:EntierPositifValue" minOccurs="0"><annotation><documentation>Capacité de la filière, en équivalents-habitants</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="CanalisationTypeValue"><restriction base="string">
+<simpleType name="CanalisationTypeValue"><restriction base="token">
  <enumeration value="eaux_usees"><annotation><documentation>Canalisation EU</documentation></annotation></enumeration>
  <enumeration value="eaux_pluviales"><annotation><documentation>Canalisation EP</documentation></annotation></enumeration>
  <enumeration value="non_precise"><annotation><documentation>Canalisation (sans précision)</documentation></annotation></enumeration>
@@ -125,11 +150,11 @@
  <enumeration value="gaine_alimentation"><annotation><documentation>Gaine d'alimentation</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Canalisation" type="anc:CanalisationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Cheminement</documentation></annotation></element>
-<complexType name="CanalisationType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="ouvragedebut" type="gml:ReferenceType" minOccurs="0"><annotation><documentation>Ouvrage de départ</documentation></annotation></element>
- <element name="ouvragefin" type="gml:ReferenceType" minOccurs="0"><annotation><documentation>Ouvrage d'arrivée</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="CanalisationType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="ouvragedebut" type="anc:LienValue" minOccurs="0"><annotation><documentation>Ouvrage de départ</documentation></annotation></element>
+ <element name="ouvragefin" type="anc:LienValue" minOccurs="0"><annotation><documentation>Ouvrage d'arrivée</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:CanalisationTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
@@ -138,16 +163,16 @@
  <element name="TypeReseau" type="anc:TypeReseauValue" minOccurs="0"><annotation><documentation>Eaux usées, pluviales ou mixte</documentation></annotation></element>
  <element name="Sens" type="anc:SensValue" minOccurs="0"><annotation><documentation>Sens de l'eau</documentation></annotation></element>
  <element name="Materiau" type="anc:MateriauConduiteValue" minOccurs="0"><annotation><documentation>Matériau</documentation></annotation></element>
- <element name="Diametre" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Diamètre, en mm (uom : mm)</documentation></annotation></element>
+ <element name="Diametre" type="anc:MesureMMEntiereValue" minOccurs="0"><annotation><documentation>Diamètre, en mm (uom : mm)</documentation></annotation></element>
  <element name="ModeCirculation" type="anc:ModeCirculationValue" minOccurs="0"><annotation><documentation>Gravitaire ou refoulement</documentation></annotation></element>
- <element name="FilEauAmont" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Altitude, pour un récolement (uom : m)</documentation></annotation></element>
- <element name="FilEauAval" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Altitude, pour un récolement (uom : m)</documentation></annotation></element>
+ <element name="FilEauAmont" type="anc:MesureMDeMoins1000A5000Value" minOccurs="0"><annotation><documentation>Altitude, pour un récolement (uom : m)</documentation></annotation></element>
+ <element name="FilEauAval" type="anc:MesureMDeMoins1000A5000Value" minOccurs="0"><annotation><documentation>Altitude, pour un récolement (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:CurvePropertyType"/>
+ <element name="Geometrie" type="anc:LigneValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="RegardTypeValue"><restriction base="string">
+<simpleType name="RegardTypeValue"><restriction base="token">
  <enumeration value="visite"><annotation><documentation>Regard</documentation></annotation></enumeration>
  <enumeration value="controle"><annotation><documentation>Regard de contrôle</documentation></annotation></enumeration>
  <enumeration value="repartition"><annotation><documentation>Regard de répartition</documentation></annotation></enumeration>
@@ -166,24 +191,24 @@
  <enumeration value="chasse_auget"><annotation><documentation>Chasse à auget</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Regard" type="anc:RegardType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Regard</documentation></annotation></element>
-<complexType name="RegardType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="RegardType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:RegardTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
  <element name="TypeReseau" type="anc:TypeReseauValue" minOccurs="0"><annotation><documentation>Eaux usées, pluviales ou mixte</documentation></annotation></element>
- <element name="Volume" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Volume, pour le relevage (uom : m3)</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Volume" type="anc:MesureM3Value" minOccurs="0"><annotation><documentation>Volume, pour le relevage (uom : m3)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="EvacuationTypeValue"><restriction base="string">
+<simpleType name="EvacuationTypeValue"><restriction base="token">
  <enumeration value="rejet"><annotation><documentation>Rejet</documentation></annotation></enumeration>
  <enumeration value="puits_infiltration"><annotation><documentation>Puits d'infiltration</documentation></annotation></enumeration>
  <enumeration value="puits_perdu"><annotation><documentation>Puits perdu</documentation></annotation></enumeration>
@@ -195,46 +220,46 @@
  <enumeration value="en_attente"><annotation><documentation>Évacuation en attente</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Evacuation" type="anc:EvacuationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur ou NoeudReseau</documentation></annotation></element>
-<complexType name="EvacuationType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="EvacuationType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:EvacuationTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
- <element name="Superficie" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Surface (uom : m2)</documentation></annotation></element>
+ <element name="Superficie" type="anc:MesureM2Value" minOccurs="0"><annotation><documentation>Surface (uom : m2)</documentation></annotation></element>
  <element name="NombreTranchees" type="anc:EntierPositifValue" minOccurs="0"><annotation><documentation>Nombre de tranchées</documentation></annotation></element>
  <element name="Milieu" type="anc:MilieuValue" minOccurs="0"><annotation><documentation>Milieu qui reçoit l'eau</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="VentilationTypeValue"><restriction base="string">
+<simpleType name="VentilationTypeValue"><restriction base="token">
  <enumeration value="primaire"><annotation><documentation>Ventilation primaire</documentation></annotation></enumeration>
  <enumeration value="secondaire"><annotation><documentation>Ventilation secondaire</documentation></annotation></enumeration>
  <enumeration value="epandage_ou_autre"><annotation><documentation>Ventilation (épandage ou autre)</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Ventilation" type="anc:VentilationType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : NoeudReseau</documentation></annotation></element>
-<complexType name="VentilationType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="VentilationType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:VentilationTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="PretraitementTypeValue"><restriction base="string">
+<simpleType name="PretraitementTypeValue"><restriction base="token">
  <enumeration value="fosse_toutes_eaux"><annotation><documentation>Fosse toutes eaux (FTE)</documentation></annotation></enumeration>
  <enumeration value="fosse_toutes_eaux_prefiltre"><annotation><documentation>FTE avec préfiltre incorporé</documentation></annotation></enumeration>
  <enumeration value="fosse_toutes_eaux_decolloideur"><annotation><documentation>FTE avec décolloïdeur</documentation></annotation></enumeration>
@@ -252,25 +277,25 @@
  <enumeration value="filtre_pra"><annotation><documentation>Filtre « PRA »</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Pretraitement" type="anc:PretraitementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur</documentation></annotation></element>
-<complexType name="PretraitementType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="PretraitementType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:PretraitementTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
  <element name="Materiau" type="anc:MateriauValue" minOccurs="0"><annotation><documentation>Matériau</documentation></annotation></element>
- <element name="Volume" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Volume, en m³ (uom : m3)</documentation></annotation></element>
+ <element name="Volume" type="anc:MesureM3Value" minOccurs="0"><annotation><documentation>Volume, en m³ (uom : m3)</documentation></annotation></element>
  <element name="AnneePose" type="anc:AnneeValue" minOccurs="0"><annotation><documentation>Année de pose</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="TraitementTypeValue"><restriction base="string">
+<simpleType name="TraitementTypeValue"><restriction base="token">
  <enumeration value="tranchees_epandage"><annotation><documentation>Tranchées d'épandage</documentation></annotation></enumeration>
  <enumeration value="lit_epandage"><annotation><documentation>Lit d'épandage</documentation></annotation></enumeration>
  <enumeration value="epandage_non_precise"><annotation><documentation>Épandage</documentation></annotation></enumeration>
@@ -293,38 +318,38 @@
  <enumeration value="plateau_absorbant"><annotation><documentation>Plateau absorbant</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Traitement" type="anc:TraitementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur</documentation></annotation></element>
-<complexType name="TraitementType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="TraitementType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:TraitementTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
  <element name="AnneePose" type="anc:AnneeValue" minOccurs="0"><annotation><documentation>Année de pose</documentation></annotation></element>
- <element name="Superficie" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Surface (uom : m2)</documentation></annotation></element>
- <element name="Longueur" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Longueur (uom : m)</documentation></annotation></element>
- <element name="Largeur" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Largeur (uom : m)</documentation></annotation></element>
+ <element name="Superficie" type="anc:MesureM2Value" minOccurs="0"><annotation><documentation>Surface (uom : m2)</documentation></annotation></element>
+ <element name="Longueur" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Longueur (uom : m)</documentation></annotation></element>
+ <element name="Largeur" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Largeur (uom : m)</documentation></annotation></element>
  <element name="NombreTranchees" type="anc:EntierPositifValue" minOccurs="0"><annotation><documentation>Nombre de tranchées</documentation></annotation></element>
- <element name="LongueurTranchee" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Longueur d'une tranchée (uom : m)</documentation></annotation></element>
- <element name="LargeurTranchee" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Largeur d'une tranchée (uom : m)</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="LongueurTranchee" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Longueur d'une tranchée (uom : m)</documentation></annotation></element>
+ <element name="LargeurTranchee" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Largeur d'une tranchée (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="DispositifAgreeTypeValue"><restriction base="string">
+<simpleType name="DispositifAgreeTypeValue"><restriction base="token">
  <enumeration value="microstation"><annotation><documentation>Micro-station</documentation></annotation></enumeration>
  <enumeration value="filtre_compact"><annotation><documentation>Filtre compact</documentation></annotation></enumeration>
  <enumeration value="filtre_coco"><annotation><documentation>Filtre à coco</documentation></annotation></enumeration>
  <enumeration value="filtre_plante"><annotation><documentation>Filtre planté</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="DispositifAgree" type="anc:DispositifAgreeType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : Conteneur et Materiel</documentation></annotation></element>
-<complexType name="DispositifAgreeType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="DispositifAgreeType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="CapaciteEH" type="anc:EntierPositifValue" minOccurs="0"><annotation><documentation>Capacité, en équivalents-habitants</documentation></annotation></element>
@@ -335,14 +360,14 @@
  <element name="Fabricant" type="string" minOccurs="0"><annotation><documentation>Fabricant</documentation></annotation></element>
  <element name="Modele" type="string" minOccurs="0"><annotation><documentation>Modèle</documentation></annotation></element>
  <element name="NumeroAgrement" type="string" minOccurs="0"><annotation><documentation>Numéro d'agrément</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
-<simpleType name="EnvironnementTypeValue"><restriction base="string">
+<simpleType name="EnvironnementTypeValue"><restriction base="token">
  <enumeration value="habitation"><annotation><documentation>Habitation</documentation></annotation></enumeration>
  <enumeration value="mobile_home"><annotation><documentation>Mobil-home</documentation></annotation></enumeration>
  <enumeration value="puits"><annotation><documentation>Puits</documentation></annotation></enumeration>
@@ -368,25 +393,25 @@
  <enumeration value="priorite"><annotation><documentation>Priorité 1</documentation></annotation></enumeration>
 </restriction></simpleType>
 <element name="Environnement" type="anc:EnvironnementType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : aucune</documentation></annotation></element>
-<complexType name="EnvironnementType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
- <element name="filiere" type="gml:ReferenceType"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
- <element name="geometriesupplementaire" type="gml:ReferenceType" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
+<complexType name="EnvironnementType"><complexContent><extension base="anc:ObjetType"><sequence>
+ <element name="filiere" type="anc:LienValue"><annotation><documentation>Filière de rattachement</documentation></annotation></element>
+ <element name="geometriesupplementaire" type="anc:LienValue" minOccurs="0" maxOccurs="unbounded"><annotation><documentation>Contour de l'ouvrage</documentation></annotation></element>
  <element name="Organisme" type="anc:TexteNonVideValue" minOccurs="0"><annotation><documentation>Organisme qui a dessiné ou modifié cet objet en dernier, jamais un nom de technicien. Vide : celui de la filière</documentation></annotation></element>
  <element name="DateDessin" type="anc:JourSansFuseauValue" minOccurs="0"><annotation><documentation>Date de ce dernier dessin, écrite AAAA-MM-JJ. Vide : celle de la filière</documentation></annotation></element>
  <element name="Type" type="anc:EnvironnementTypeValue"><annotation><documentation>Code du type (liste de la table)</documentation></annotation></element>
  <element name="Constat" type="anc:ConstatValue" minOccurs="0"><annotation><documentation>Vu ou supposé</documentation></annotation></element>
  <element name="Statut" type="anc:EtatServiceValue" minOccurs="0"><annotation><documentation>Projeté, en service ou hors service</documentation></annotation></element>
  <element name="EauConsommation" type="anc:EauConsommationValue" minOccurs="0"><annotation><documentation>Pour un puits ou une source : l'eau est-elle bue ?</documentation></annotation></element>
- <element name="Rotation" type="anc:MesureValue" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
- <element name="Taille" type="anc:MesurePositiveValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
+ <element name="Rotation" type="anc:MesureDEGDeMoins1000000000A1000000000Value" minOccurs="0"><annotation><documentation>Rotation de l'icône, en degrés, sens horaire (uom : deg)</documentation></annotation></element>
+ <element name="Taille" type="anc:MesureMValue" minOccurs="0"><annotation><documentation>Côté de l'icône, en mètres ; vide = taille du catalogue (uom : m)</documentation></annotation></element>
  <element name="PrecisionXY" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision, pour un récolement seulement</documentation></annotation></element>
  <element name="PrecisionZ" type="anc:PrecisionValue" minOccurs="0"><annotation><documentation>Classe de précision en altitude, pour un récolement seulement</documentation></annotation></element>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre, sans nom ni adresse</documentation></annotation></element>
- <element name="Geometrie" type="gml:PointPropertyType"/>
+ <element name="Geometrie" type="anc:PointValue"/>
 </sequence></extension></complexContent></complexType>
 <element name="GeometrieSupplementaire" type="anc:GeometrieSupplementaireType" substitutionGroup="gml:AbstractFeature"><annotation><documentation>Classe StaR-Elec dont elle s'inspire : GeometrieSupplementaire</documentation></annotation></element>
-<complexType name="GeometrieSupplementaireType"><complexContent><extension base="gml:AbstractFeatureType"><sequence>
+<complexType name="GeometrieSupplementaireType"><complexContent><extension base="anc:ObjetType"><sequence>
  <element name="Commentaire" type="string" minOccurs="0"><annotation><documentation>Texte libre</documentation></annotation></element>
- <element name="Surface2D" type="gml:SurfacePropertyType"/>
+ <element name="Surface2D" type="anc:SurfaceValue"/>
 </sequence></extension></complexContent></complexType>
 </schema>

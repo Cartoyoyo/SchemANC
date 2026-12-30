@@ -44,11 +44,12 @@ RESEAU_DU_TYPE = {"eaux_usees": "assaeu", "eaux_pluviales": "assaep", "drain_ep"
 class Type:
     """Un type d'ouvrage ou de conduite."""
 
-    __slots__ = ("table", "code", "libelle", "icone", "taille", "ports", "demi")
+    __slots__ = ("table", "code", "libelle", "icone", "taille", "ports", "demi", "contour")
 
-    def __init__(self, table, code, libelle, icone, taille, ports, demi=0.5):
+    def __init__(self, table, code, libelle, icone, taille, ports, demi=0.5, contour=()):
         self.table, self.code, self.libelle, self.icone, self.taille, self.ports = table, code, libelle, icone, taille, ports
         self.demi = demi    # demi-hauteur du dessin, en fraction du côté (voir essais/mesure_icones.py)
+        self.contour = contour    # pourtour du dessin [(u, w), …], même repère (voir essais/mesure_icones.py)
 
     @property
     def court(self):
@@ -57,8 +58,8 @@ class Type:
 
 
 def _types():
-    res, demi = {}, ICI / "icones" / "demi_hauteurs.json"
-    demi = json.loads(demi.read_text("utf-8")) if demi.exists() else {}
+    res = {}
+    demi, contours = ((json.loads(f.read_text("utf-8")) if f.exists() else {}) for f in (ICI / "icones" / "demi_hauteurs.json", ICI / "icones" / "contours.json"))
     with open(FORMAT / "icones" / "catalogue.csv", encoding="utf-8-sig", newline="") as f:
         for l in csv.DictReader(f, delimiter=";"):
             ports = []
@@ -68,7 +69,8 @@ def _types():
                 ports.append((genre, float(x), float(y)))
             conduite = l["table"] == CONDUITE
             icone = FORMAT / "icones" / ("conduites/%s.png" % l["code"] if conduite else l["fichier"])
-            res[l["table"], l["code"]] = Type(l["table"], l["code"], l["libelle"], icone, None if conduite else float(l["taille_m"]), ports, demi.get("%s/%s" % (l["table"], l["code"]), 0.5))
+            res[l["table"], l["code"]] = Type(l["table"], l["code"], l["libelle"], icone, None if conduite else float(l["taille_m"]), ports, demi.get("%s/%s" % (l["table"], l["code"]), 0.5),
+                                              contours.get("%s/%s" % (l["table"], l["code"]), ()))
     return res
 
 

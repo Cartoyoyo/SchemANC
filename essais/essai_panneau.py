@@ -304,6 +304,15 @@ ok("remplacer : Entrée n'écrase rien", pendant(lambda: pn.demander_remplacer(p
 ok("remplacer : Échap = False", pendant(lambda: pn.demander_remplacer(panneau, "F-1"), echap) is False)
 ok("remplacer : oui", pendant(lambda: pn.demander_remplacer(panneau, "F-1"), voir("23_remplacer", lambda d: clic(bouton(d, "Remplacer")))) is True)
 
+for nom, appel, bouton_oui, code in (("24_meme_numero", lambda: pn.demander_meme(panneau, "F-3"), "C'est la même : remplacer", "remplacer"),
+                                      ("25_signer", lambda: pn.demander_signer(panneau, "Dessiné par SPANC fictif, le 10/03/2026"), "Signer et exporter", "signer")):
+    ok("%s : Échap = None" % nom, pendant(appel, echap) is None)
+    ok("%s : réponse" % nom, pendant(appel, voir(nom, lambda d: clic(bouton(d, bouton_oui)))) == code)
+ok("même numéro : importer à part", pendant(lambda: pn.demander_meme(panneau, "F-3"), lambda d: clic(bouton(d, "Non : importer à part"))) == "apart")
+ok("même numéro : Entrée n'écrase rien", pendant(lambda: pn.demander_meme(panneau, "F-3"), entree_fenetre) is None)
+ok("signer : exporter sans signer", pendant(lambda: pn.demander_signer(panneau, ""), lambda d: clic(bouton(d, "Exporter sans signer"))) == "sans")
+pendant(lambda: pn.montrer_notes(panneau, "Import", ["Conduite : longueur nulle (2 cas)."] + ["1 objet existant gardé : le fichier contient un projet."] * 30), voir("26_notes", lambda d: clic(bouton(d, "Fermer"))))
+
 f = {"table": c.FILIERE, "id": "f9", "v": dict(id="f9", numero="F-3", nature_plan="schema_indicatif", dessine_par="prestataire", commentaire="x", idu="y"), "pts": [(0, 0)]}
 d = pn.FicheFiliere(panneau, f, neuve=True); d.show(); app.processEvents()
 appels = []; d.chercher.connect(lambda: appels.append("chercher")); d.supprimer.connect(lambda: appels.append("supprimer"))

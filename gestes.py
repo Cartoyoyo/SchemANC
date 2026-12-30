@@ -7,6 +7,7 @@ Les objets reçus ne sont jamais modifiés sur place.
 
 Le format n'enregistre pas les points d'accroche : ils se retrouvent par la position. Un bout de conduite tient à un ouvrage s'il est sur une de ses
 entrées ou sorties, ou si id_debut / id_fin le dit. Un piquage est un sommet commun aux deux conduites (un lien vers une conduite est interdit).
+La ventilation et la gaine électrique font exception : elles s'accrochent aussi n'importe où sur le pourtour du dessin d'un ouvrage.
 """
 import math
 import uuid
@@ -16,6 +17,7 @@ from .catalogue import AUTOUR, CONDUITE, CONTOUR, FILIERE, OUVRAGES, RESEAU_DU_T
 TOL_PORT = 0.3      # m : un bout reçu d'un autre logiciel est réputé sur le port en dessous de cette distance
 TOL_SOMMET = 0.005  # m : deux sommets confondus
 SECS = {"ventilation", "gaine_electrique", "gaine_alimentation"}    # un ouvrage posé dessus ne les coupe pas
+LIBRES = {"ventilation", "gaine_electrique"}   # conduites qui s'accrochent aussi au pourtour d'un dessin
 
 
 def nouvel_id():
@@ -85,6 +87,19 @@ def port_proche(o, p, tol=TOL_PORT):
     return i if d < tol else None
 
 
+def au_pourtour(o):
+    """Une conduite libre peut-elle s'accrocher au pourtour de ce dessin ? Un ouvrage de ventilation et une descente de toiture gardent leur seul point central."""
+    return est_ouvrage(o) and o["table"] != "anc_ventilation" and o["v"].get("type") != "descente_toiture"
+
+
+def pourtour(o, p):
+    """(distance, (x, y)) : point du pourtour du dessin le plus proche de p."""
+    t, h = type_de(o), demi(o)
+    coins = (t.contour if t else ()) or ((-0.5, h), (0.5, h), (0.5, -h), (-0.5, -h))
+    pts = [vers_carte(o, u, w) for u, w in coins]
+    return min(_projete(p, a, b) for a, b in zip(pts, pts[1:] + pts[:1]))
+
+
 # ---------------------------------------------------------------- ce qui est sous la souris
 def _projete(p, a, b):
     dx, dy = b[0] - a[0], b[1] - a[1]
@@ -100,26 +115,37 @@ def _dans(o, p):
     return abs(u) <= 0.5 and abs(w) <= demi(o)
 
 
-def accroche(objets, p, tol, sauf=None, bout="S", depuis=None):
+def accroche(objets, p, tol, sauf=None, bout="S", depuis=None, code=None, pris=None):
     """Point d'accroche le plus proche : port d'un ouvrage d'abord, conduite ensuite. None si rien à moins de tol.
 
     Un clic n'importe où sur un ouvrage vaut un clic sur sa sortie (bout="S", départ d'une conduite) ou sur son entrée (bout="E", arrivée ;
     depuis = point précédent du tracé).
 
-    {"xy": (x, y), "ouvrage": id, "port": n}  ou  {"xy": (x, y), "conduite": id, "segment": i}
+    code : type de la conduite tracée. Une conduite libre (LIBRES) s'accroche, après les entrées et sorties, au point du pourtour visé ; pris : ouvrage
+    déjà tenu par son autre bout, qu'elle ne reprend pas.
+
+    {"xy": (x, y), "ouvrage": id, "port": n}  ou  {"xy": (x, y), "ouvrage": id} (pourtour)  ou  {"xy": (x, y), "conduite": id, "segment": i}
     """
-    res, d0 = None, tol
+    res, d0, libre = None, tol, code in LIBRES
     for o in objets:
-        if est_ouvrage(o):
+        if est_ouvrage(o) and not (libre and o["id"] == pris):
             for i, (_g, x, y) in enumerate(ports(o)):
                 d = math.dist(p, (x, y))
                 if d < d0:
                     d0, res = d, {"xy": (x, y), "ouvrage": o["id"], "port": i}
     if res:
         return res
-    dessous = [o for o in objets if est_ouvrage(o) and o["table"] != AUTOUR and ports(o) and _dans(o, p) and not (depuis and _dans(o, depuis))]
+    if libre:
+        bords = [(*pourtour(o, p), o["id"]) for o in objets if au_pourtour(o) and o["id"] != pris]
+        d, xy, ident = min(bords, key=lambda z: z[0], default=(tol, None, None))
+        if d < tol:
+            return {"xy": xy, "ouvrage": ident}
+    dessous = [o for o in objets if est_ouvrage(o) and o["table"] != AUTOUR and ports(o) and _dans(o, p) and not (depuis and _dans(o, depuis))
+               and not (libre and o["id"] == pris)]
     if dessous:
         o = min(dessous, key=taille)
+        if libre and au_pourtour(o):
+            return {"xy": pourtour(o, p)[1], "ouvrage": o["id"]}
         n = _port(o, bout, depuis or p)
         if n is None:
             n = _port(o, "", depuis or p)
@@ -207,12 +233,19 @@ def transformer(objets, ident, xy=None, **valeurs):
     neufs, pn, meme_type = {ident: n}, ports(n), n["v"].get("type") == o["v"].get("type")
     for k, lien, i, port in bouts_tenus(objets, o):
         q = neufs.get(k["id"]) or copie(k)
+        libre = k["v"].get("type") in LIBRES
+        if libre and port is not None and math.dist(k["pts"][i], ports(o)[port][1:]) >= TOL_SOMMET * 2:
+            port = None    # accrochée au pourtour, près d'une entrée ou d'une sortie mais pas dessus
         if port is not None and not meme_type:
             p = pn[min(port, len(pn) - 1)][1:] if pn else n["pts"][0]
         elif port is not None and math.dist(k["pts"][i], ports(o)[port][1:]) < TOL_SOMMET * 2:
             p = pn[port][1:]
         else:
             p = vers_carte(n, *vers_icone(o, k["pts"][i]))
+            if libre and not meme_type and au_pourtour(n):
+                p = pourtour(n, p)[1]    # autre dessin : le point le plus proche de son pourtour
+            elif libre and not meme_type and pn:
+                p = pn[0][1:]            # ce dessin n'a qu'un point central
         q["pts"][i] = tuple(p)
         neufs[k["id"]] = q
     if meme_type and taille(o) == taille(n):   # le contour réel tourne et se déplace avec l'ouvrage, mais ne change pas de taille

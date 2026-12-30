@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100">
   <path d="M6 6.4 L94 6.4 L94 93.6 L6 93.6 Z M14 14.4 L14 85.6 L86 85.6 L86 14.4 Z" fill="#000000" fill-rule="evenodd" stroke="#000000" stroke-width="0.2" stroke-linejoin="round"/>
-  <text x="50" y="32.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="19" fill="#000000" stroke="none">FOSSE</text>
-  <text x="50" y="56.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="19" fill="#000000" stroke="none">A</text>
-  <text x="50" y="80.8" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="bold" font-size="19" fill="#000000" stroke="none">PURIN</text>
+  <path d="M26.88 19.12H20.04V32.80M20.04 25.96H25.92M36.73 19.12Q41.52 19.12 41.52 25.96Q41.52 32.80 36.73 32.80Q31.94 32.80 31.94 25.96Q31.94 19.12 36.73 19.12M54.24 21.04Q52.87 19.12 50.55 19.12Q46.85 19.12 46.85 22.54Q46.85 25.14 50.68 25.96Q54.79 26.78 54.79 29.38Q54.79 32.80 50.68 32.80Q47.95 32.80 46.58 30.61M67.51 21.04Q66.14 19.12 63.82 19.12Q60.12 19.12 60.12 22.54Q60.12 25.14 63.95 25.96Q68.06 26.78 68.06 29.38Q68.06 32.80 63.95 32.80Q61.22 32.80 59.85 30.61M79.96 19.12H73.12V32.80H79.96M73.12 25.96H79.00" fill="none" stroke="#000000" stroke-width="3.28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45.21 56.80L50.00 43.12L54.79 56.80M46.99 52.01H53.01" fill="none" stroke="#000000" stroke-width="3.28" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M23.46 80.80V67.12H28.25Q31.67 67.12 31.67 71.09Q31.67 75.05 28.25 75.05H23.46M36.73 67.12V76.42Q36.73 80.80 40.83 80.80Q44.94 80.80 44.94 76.42V67.12M50.00 80.80V67.12H54.79Q58.21 67.12 58.21 70.88Q58.21 74.64 54.79 74.64H50.00M54.38 74.64L58.21 80.80M63.27 67.12V80.80M68.33 80.80V67.12L76.54 80.80V67.12" fill="none" stroke="#000000" stroke-width="3.28" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
