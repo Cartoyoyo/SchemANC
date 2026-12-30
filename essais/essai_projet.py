@@ -55,7 +55,7 @@ def requete(fichier, sql, args=()):
 
 empreinte = lambda p: hashlib.sha1(Path(p).read_bytes()).hexdigest()
 v01 = depuis_git("a678a19:telechargement/flash_anc_exemple.gpkg", "v01.gpkg")
-demo = depuis_git("HEAD:telechargement/flash_anc_demonstration.gpkg", "demo.gpkg")
+demo = depuis_git("HEAD:exemples/geopackage/flash_anc_demonstration.gpkg", "demo.gpkg")
 
 # ---------------------------------------------------------------- fichier
 neuf = str(dos / "filières neuves.gpkg")
@@ -306,7 +306,7 @@ for ech in (150, 250):
     ok("filière avec volumes et états au 1/%d" % ech, sorted(textes) == sorted(g.etiquette(o) for o in objets if o["table"] in c.OUVRAGES), str(textes))
 
 # les exemples Flash-ANC, à l'échelle où QGIS les montre à l'écran
-exemple = depuis_git("HEAD:telechargement/flash_anc_exemple.gpkg", "exemple.gpkg")
+exemple = depuis_git("HEAD:exemples/geopackage/flash_anc_exemple.gpkg", "exemple.gpkg")
 for source, nom in ((exemple, "exemple"), (demo, "demo")):
     P.clear(); P.setCrs(QgsCoordinateReferenceSystem("EPSG:2154"))
     couches = pr.ouvrir(P, str(source)); mag = Magasin(couches)

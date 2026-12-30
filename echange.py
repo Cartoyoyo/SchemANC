@@ -445,6 +445,18 @@ def _non_decrit(chemin, vers_gml):
     return {t for t in tables if ds.GetLayerByName(t) is None}, champs - presents
 
 
+def _plus_recent(chemin, vers_gml):
+    """True pour un GeoPackage d'une version 1.x plus récente. Une version majeure plus récente est refusée."""
+    try:
+        ds = gdal.OpenEx(str(chemin), gdal.OF_VECTOR | gdal.OF_READONLY)
+    except RuntimeError:
+        return False    # la lecture qui suit dira que le fichier est abîmé
+    try:
+        return vers_gml.plus_recente(vers_gml.version_gpkg(ds))
+    except vers_gml.Refus:
+        raise ErreurEchange("Ce fichier vient d'une version majeure plus récente de Flash-ANC : mettez SchémANC à jour.")
+
+
 def _lire(chemin, dossier):
     copie, notes, ignores = dossier / "recu.gpkg", [], []
     with open(chemin, "rb") as f:
@@ -455,7 +467,7 @@ def _lire(chemin, dossier):
         for suite in ("", "-wal", "-journal"):
             if os.path.exists(str(chemin) + suite):
                 shutil.copyfile(str(chemin) + suite, str(copie) + suite)
-        non_decrit = _non_decrit(copie, vers_gml)
+        non_decrit, recente = _non_decrit(copie, vers_gml), _plus_recent(copie, vers_gml)
     else:
         brut = chemin.read_bytes()
         if not brut.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<") or b"\x00" in brut:
@@ -471,8 +483,15 @@ def _lire(chemin, dossier):
             raise ErreurEchange("Ce fichier donne le même identifiant à plusieurs objets.")
         if infos.get("version") in vers_gml.LISIBLES:
             notes.append("Fichier de la version %s de Flash-ANC." % infos["version"])
-        non_decrit = vers_gml.apports_apres(infos.get("version"))
+        non_decrit, recente = vers_gml.apports_apres(infos.get("version")), False    # le GML plus récent est trié à la conversion
     objets = _objets_du_gpkg(copie, notes)
+    if recente:    # GeoPackage d'une version 1.x plus récente : ce qui est inconnu est ignoré, et gardé ici
+        champs, listes = vers_gml.modele_lu(MODELE)
+        perdus, phrases = vers_gml.ignorer_inconnu([(o["table"], o["id"], o["v"]) for o in objets], champs, listes)
+        ignores += perdus
+        partis = {i for i, c in perdus if c is None}
+        objets = [o for o in objets if o["id"] not in partis]
+        notes += ["Fichier d'une version de Flash-ANC plus récente que SchémANC : ce qui est inconnu n'est pas repris."] + phrases
     notes += _avertir(objets)
     lots = _lots(objets, notes)
     for lot in lots:

@@ -12,7 +12,7 @@ from xml.parsers import expat
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gpkg_vers_gml as gv
 
-MODELE = Path(__file__).resolve().parent.parent / "telechargement" / "flash_anc_modele.gpkg"
+MODELE = Path(__file__).resolve().parents[2] / "modeles" / "flash_anc_modele.gpkg"
 GML, XLINK, ANC = "{http://www.opengis.net/gml/3.2}", "{http://www.w3.org/1999/xlink}", "{%s}" % gv.NS
 TABLE = {c: t for t, (c, _e) in gv.CLASSES.items()}
 CHAMP = {n: (c, u) for c, (n, u) in gv.ELEMENTS.items()}

@@ -91,7 +91,8 @@ def modele_lu(modele=None):
     from osgeo import gdal, ogr
     if modele is None:
         ici = Path(__file__).resolve().parent
-        modele = next((p for p in (ici.parent / "telechargement" / "flash_anc_modele.gpkg", ici / "flash_anc_modele.gpkg") if p.exists()), None)
+        # dans le dépôt : modeles/ ; copié à côté des outils (comme dans SchémANC) : même dossier
+        modele = next((p for p in (ici.parent.parent / "modeles" / "flash_anc_modele.gpkg", ici / "flash_anc_modele.gpkg") if p.exists()), None)
         if not modele: raise Refus("modèle flash_anc_modele.gpkg introuvable")
     ds = gdal.OpenEx(str(modele), gdal.OF_VECTOR | gdal.OF_READONLY); genre = {ogr.OFTInteger: int, ogr.OFTReal: float}; champs, listes = {}, {}
     for table in CLASSES:
@@ -101,6 +102,39 @@ def modele_lu(modele=None):
 
 def vide(v):
     return v is None or not str(v).strip()
+
+def version_gpkg(ds):
+    """La version de Flash-ANC inscrite dans le GeoPackage (table anc_metadonnees) ; None pour un fichier d'avant la livraison 1.01."""
+    couche = ds.GetLayerByName("anc_metadonnees")
+    if couche is None or couche.GetLayerDefn().GetFieldIndex("cle") < 0 or couche.GetLayerDefn().GetFieldIndex("valeur") < 0: return None
+    couche.ResetReading()
+    for f in couche:
+        if f["cle"] == "version_modele": return f["valeur"]
+
+def plus_recente(version):
+    """True pour une version 1.x plus récente que ces outils. Une version majeure plus récente est refusée."""
+    m = re.fullmatch(r"([0-9]{1,4})\.([0-9]{1,4})", str(version or "").strip())
+    if not m: return False
+    lue, ici = tuple(int(x) for x in m.groups()), tuple(int(x) for x in VERSION.split("."))
+    if lue[0] > ici[0]: raise Refus("fichier de la version %s de Flash-ANC, que ces outils ne savent pas lire : mettez-les à jour" % version)
+    return lue > ici
+
+def ignorer_inconnu(objets, champs, listes):
+    """Fichier d'une version 1.x plus récente : un code inconnu est ignoré, pas refusé. objets = [(table, identifiant, valeurs)], vidées sur place.
+    Renvoie (ignores, phrases) ; ignores = [(identifiant, champ)], champ None pour un objet à ne pas lire. Un code obligatoire de la filière
+    (nature_plan) reste tel quel, et sera refusé : sa liste est figée jusqu'à la 2.0."""
+    ignores, phrases, partis = [], [], set()
+    for table, i, v in objets:
+        for c, (_genre, obligatoire) in champs[table].items():
+            codes = listes.get(liste_du_champ(table, c))
+            if not codes or vide(v.get(c)) or str(v[c]) in codes: continue
+            if not obligatoire: phrases.append("%s : valeur inconnue « %s » ignorée dans %s" % (NOMS[table], v[c], c)); ignores.append((i, c)); v[c] = None
+            elif table != "anc_filiere": phrases.append("%s : type inconnu « %s », objet ignoré" % (NOMS[table], v[c])); partis.add(i)
+    partis |= {i for t, i, v in objets if t == "anc_contour" and str(v.get("id_ouvrage") or "") in partis}
+    for table, i, v in objets:
+        for c in ("id_debut", "id_fin"):
+            if str(v.get(c) or "") in partis: ignores.append((i, c)); v[c] = None
+    return ignores + [(i, None) for i in partis], phrases
 
 def fautes(table, vals, champs, listes, ancienne=False):
     """[(champ, motif)] : « manque », « code », « date », « insee », « entier », « nombre » (hors limites) ou « id ». champs = ceux de la table ; ancienne : fichier 0.1 ou 0.2."""
@@ -218,7 +252,7 @@ def non_transmis(ds, champs):
     res = []
     for k in range(ds.GetLayerCount()):
         couche = ds.GetLayer(k); nom = couche.GetName()
-        if nom in ("anc_liste_valeurs", "layer_styles") or nom.startswith(("gpkg_", "qgis_", "rtree_")): continue
+        if nom in ("anc_metadonnees", "anc_liste_valeurs", "layer_styles") or nom.startswith(("gpkg_", "qgis_", "rtree_")): continue
         if nom not in champs:
             if couche.GetFeatureCount(): res.append("table « %s » : elle n'est pas transmise" % nom)
             continue
@@ -241,6 +275,7 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None, avis=None
     try: ds = gdal.OpenEx(str(entree), gdal.OF_VECTOR | gdal.OF_READONLY)
     except RuntimeError: ds = None
     if ds is None: raise Refus("ce fichier n'est pas un GeoPackage, ou il est abîmé : %s" % entree)
+    recente = plus_recente(version_gpkg(ds))
     objets, classes, contours, retires = [], [], {}, 0
     nid = lambda v: "id" + v
     for table, (classe, _c) in CLASSES.items():
@@ -253,6 +288,12 @@ def convertir(entree, sortie, producteur=None, date=None, modele=None, avis=None
             v = f.items(); i = str(v.get("id") or ""); retires += sum(1 for c in NON_ECHANGES if v.get(c)); g = f.GetGeometryRef()
             objets.append((table, i, v, g.Clone() if g else None, projection)); classes.append(classe)
             if table == "anc_contour": contours.setdefault(v.get("id_ouvrage"), []).append(nid(i))
+    if recente:
+        ignores, phrases = ignorer_inconnu([o[:3] for o in objets], champs, listes)
+        partis = {i for i, c in ignores if c is None}
+        classes = [k for o, k in zip(objets, classes) if o[1] not in partis]; objets = [o for o in objets if o[1] not in partis]
+        contours = {k: [j for j in l if j[2:] not in partis] for k, l in contours.items() if k not in partis}
+        if avis is not None: avis += ["fichier d'une version plus récente que ces outils : ce qui est inconnu n'est pas transmis"] + phrases
     ko = controler(objets, champs, listes)
     if ko: raise Refus("export refusé, rien n'a été écrit :\n - " + "\n - ".join(ko))
     if avis is not None: avis += avertissements([o[:4] for o in objets]) + non_transmis(ds, champs)

@@ -73,10 +73,10 @@ def regler(*v):
 
 
 # ------------------------------------------------------------ les trois fichiers de Flash-ANC
-demo = sortie / "demo.gpkg"; demo.write_bytes(git("HEAD:telechargement/flash_anc_demonstration.gpkg"))
+demo = sortie / "demo.gpkg"; demo.write_bytes(git("HEAD:exemples/geopackage/flash_anc_demonstration.gpkg"))
 ancien = sortie / "ancien_0.1.gml"; ancien.write_bytes(git("a678a19:telechargement/flash_anc_exemple.gml"))
 vrai_ancien = sortie / "ancien_0.1.gpkg"; vrai_ancien.write_bytes(git("a678a19:telechargement/flash_anc_demonstration.gpkg"))
-sources = {"ancien_gpkg": vrai_ancien, "exemple": FLASH / "telechargement" / "flash_anc_exemple.gml", "demo": demo, "ancien": ancien}
+sources = {"ancien_gpkg": vrai_ancien, "exemple": FLASH / "exemples" / "gml" / "flash_anc_exemple.gml", "demo": demo, "ancien": ancien}
 for nom, source in sources.items():
     avant_dossier, avant_fichier = sorted(os.listdir(source.parent)), empreinte(source)
     lots = e.lire(source)
@@ -308,7 +308,7 @@ refuse("modèle sans filière", lambda: e.lire(c.MODELE), "aucune filière")
 garde = m
 def neuf(nom):
     f, m = travail(nom)
-    for l in e.lire(FLASH / "telechargement" / "flash_anc_exemple.gml"):
+    for l in e.lire(FLASH / "exemples" / "gml" / "flash_anc_exemple.gml"):
         m.appliquer(e.ops_import(m, l), "Importer")
     return m
 
@@ -490,6 +490,18 @@ fi = next(f["id"] for f in m.filieres() if f["v"]["numero"] == "EX-1")
 lot = lot_de(m, fi); lot["objets"] = [o for o in lot["objets"] if o["table"] != c.AUTOUR]
 r = recevoir(m, lot, "actuel sans autour")
 ok("fichier actuel sans objet « Autour » : ils sont supprimés", not [k for k in r if k[0] == c.AUTOUR])
+m = garde
+
+# ------------------------------------------------------------ fichiers plus récents (tests/compatibilite de Flash-ANC) : jamais refusés en 1.x, rien de supprimé
+garde = m
+for sorte in ("gml", "gpkg"):
+    m = neuf("futur_" + sorte)
+    lot = e.lire(FLASH / "tests" / "compatibilite" / ("futur_1_9." + sorte))[0]; fi = lot["filiere"]["id"]
+    avant = {o["id"] for o in m.objets(fi)}
+    ok("futur 1.9 %s : lu, et signalé" % sorte, avant and any("plus récente" in n for n in lot["notes"]), lot["notes"][:3])
+    recevoir(m, lot, "futur %s" % sorte)
+    ok("futur 1.9 %s : rien n'est supprimé" % sorte, avant <= {o["id"] for o in m.objets(fi)}, avant - {o["id"] for o in m.objets(fi)})
+refuse("GeoPackage 2.0", lambda: e.lire(FLASH / "tests" / "compatibilite" / "futur_2_0.gpkg"), "majeure plus récente")
 m = garde
 
 # ------------------------------------------------------------ rien ne traîne
