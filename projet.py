@@ -94,7 +94,14 @@ def niveau(chemin):
 
 def controler_fichier(chemin):
     """None si le fichier peut être ouvert, sinon le message à afficher (un fichier 0.1 a un message)."""
-    return _examiner(str(chemin))[1]
+    message = _examiner(str(chemin))[1]
+    if message:
+        return message
+    from . import echange
+    try:
+        echange.plus_recent(chemin)
+    except echange.ErreurEchange as e:    # version majeure plus récente
+        return str(e)
 
 
 def creer_fichier(chemin, ecraser=False):

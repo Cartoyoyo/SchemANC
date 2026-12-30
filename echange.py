@@ -314,6 +314,14 @@ def exporter(magasin, filiere, chemin, sorte):
     if _non_signee(actuelle):
         raise ErreurEchange(_non_signee(actuelle))
     copies, notes = _a_exporter(actuelle, objets)
+    travail_source = next(iter(magasin.couches.values())).source().split("|")[0]
+    if plus_recent(travail_source):    # fichier de travail d'une version 1.x plus récente : ce que SchémANC ne connaît pas ne part pas, et c'est dit
+        vers_gml = _convertisseurs()[0]
+        champs, listes = vers_gml.modele_lu(MODELE)
+        perdus, phrases = vers_gml.ignorer_inconnu([(o["table"], o["id"], o["v"]) for o in copies], champs, listes)
+        partis = {i for i, champ in perdus if champ is None}
+        copies = [o for o in copies if o["id"] not in partis]
+        notes += ["Fichier d'une version de Flash-ANC plus récente que SchémANC : ce qui est inconnu n'est pas transmis."] + phrases
     if sorte == "gml":
         _controler_gml(actuelle, copies)
 
@@ -455,6 +463,11 @@ def _plus_recent(chemin, vers_gml):
         return vers_gml.plus_recente(vers_gml.version_gpkg(ds))
     except vers_gml.Refus:
         raise ErreurEchange("Ce fichier vient d'une version majeure plus récente de Flash-ANC : mettez SchémANC à jour.")
+
+
+def plus_recent(chemin):
+    """True si ce GeoPackage est d'une version 1.x plus récente que SchémANC ; ErreurEchange pour une version majeure plus récente."""
+    return _plus_recent(chemin, _convertisseurs()[0])
 
 
 def _lire(chemin, dossier):
