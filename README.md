@@ -19,7 +19,7 @@
 
 ## À quoi ça sert
 
-**Réaliser un schéma de filière ANC clair, lisible et standardisé prend vite du temps. SchémANC simplifie ce travail.** C'est une extension QGIS gratuite et libre, basée sur le modèle d'échange ouvert [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC).
+**Réaliser un schéma de filière ANC clair, lisible et standardisé prend vite du temps. SchémANC simplifie ce travail.** C'est l'**implémentation libre** du modèle d'échange [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) : une extension QGIS gratuite.
 
 SchémANC est **compatible Flash-ANC 1.01** : il lit et écrit les fichiers d'échange, et renvoie les identifiants reçus ([ce que veut dire ce niveau](https://github.com/Cartoyoyo/Flash-ANC/blob/main/identite_visuelle/CHARTE_UTILISATION.md#les-niveaux-de-compatibilit%C3%A9)).
 
@@ -187,7 +187,7 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 
 ## English
 
-SchémANC is a free QGIS plugin to draw on-site wastewater systems (septic tanks, treatment units, soil infiltration) in France. The interface is in French.
+SchémANC is a free QGIS plugin to draw on-site wastewater systems (septic tanks, treatment units, soil infiltration) in France. It is the free implementation of the [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) exchange model. The interface is in French.
 
 - **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure. One Ctrl+Z undoes the whole action.
 - **Print**: a scaled A4 PDF plan, landscape or portrait, with a legend limited to the types in use.

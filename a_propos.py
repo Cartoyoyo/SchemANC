@@ -16,7 +16,7 @@ LARGEUR = 580
 PRESENTATION = (
     "SchémANC sert à dessiner des filières d'assainissement non collectif et à les imprimer.",
     "La filière est représentée à l'aide de conduites et de symboles standardisés.",
-    "Le plugin produit un plan PDF à l'échelle et permet l'échange au format Flash-ANC, en GML.",
+    "C'est l'implémentation libre du modèle Flash-ANC : plan PDF à l'échelle et échange en GML.",
 )
 A_SAVOIR = (
     "Les fichiers sont des schémas indicatifs.",
