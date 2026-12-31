@@ -107,7 +107,7 @@ class FenetreAPropos(QDialog):
             ("Version " + version(), "#2a6a9e", DEPOT),
             ("QGIS 3.44 et 4", "#3d7a2a", "https://qgis.org"),
             ("GPL v3", "#555f68", "https://www.gnu.org/licenses/gpl-3.0.html"),
-            ("Compatible Flash-ANC 1.01", "#9a5300", "https://github.com/Cartoyoyo/Flash-ANC"),
+            ("Compatible Flash-ANC 1.0", "#9a5300", "https://github.com/Cartoyoyo/Flash-ANC"),
         ):
             badges.addWidget(_badge(texte, couleur, url))
         badges.addStretch()
@@ -125,8 +125,8 @@ class FenetreAPropos(QDialog):
         corps.addWidget(encadre)
 
         corps.addWidget(_texte(
-            "<p align='justify'>Le format et les symboles des ouvrages viennent de Flash-ANC 1.01 "
-            "du 30/12/2026, sous Licence Ouverte Etalab 2.0.</p>"
+            "<p align='justify'>Le format et les symboles des ouvrages viennent de Flash-ANC, "
+            "modèle 1.0 du 30/12/2026, sous Licence Ouverte Etalab 2.0.</p>"
         ))
         corps.addWidget(_texte("Auteur : Yoan Laloux · <a href='%s'>LinkedIn</a>" % LINKEDIN))
 
