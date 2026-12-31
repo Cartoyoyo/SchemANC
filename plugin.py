@@ -100,6 +100,9 @@ class SchemANC(QObject):
         o.choisi.connect(lambda _i: self._fiche_objet())
         o.point.connect(self._placer)
         o.filiere_visee.connect(self._effacer_filiere)
+        o.trouver = self._filiere_sous
+        o.filiere_cliquee.connect(self._filiere_cliquee)
+        o.abandon.connect(lambda: self.prendre("selection"))
         o.aide.connect(lambda t: self.iface.statusBarIface().showMessage(t))
         o.annuler.connect(self.annuler)
         o.retablir.connect(self.retablir)
@@ -351,6 +354,21 @@ class SchemANC(QObject):
         self.ouvrir_filiere(ident)
         if self.iface.mapCanvas().mapTool() is not self.outil:
             self.prendre("selection")
+
+    def _filiere_sous(self, p, tol):
+        """Filière dont le rond, un ouvrage ou une conduite est sous le point, ou None."""
+        rond = self.outil._repere(p, tol)
+        if rond:
+            return rond
+        dessins = {o["id"]: (f["id"], o) for f in self.magasin.filieres() for o in self.magasin.objets(f["id"]) if o["table"] != CONTOUR}
+        i = g.sous([o for _f, o in dessins.values()], p, tol)
+        return dessins[i][0] if i else None
+
+    def _filiere_cliquee(self, ident):
+        """Bouton « Choisir » : la filière cliquée devient la filière en cours et sa fiche s'ouvre ; la carte ne bouge pas."""
+        self.ouvrir_filiere(ident, zoom=False)
+        self.prendre("selection")
+        self.fiche()
 
     def _numero_suivant(self):
         n = [int(m.group(1)) for f in self.magasin.filieres() for m in [re.fullmatch(r"F-(\d+)", f["v"].get("numero") or "")] if m]

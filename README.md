@@ -4,7 +4,7 @@
 
 **Dessiner une filière d'assainissement non collectif dans QGIS, l'imprimer et l'échanger**
 
-[![Version](https://img.shields.io/badge/version-1.01-blue)](metadata.txt)
+[![Version](https://img.shields.io/badge/version-1.02-blue)](metadata.txt)
 [![QGIS](https://img.shields.io/badge/QGIS-3.44%20et%204-green?logo=qgis&logoColor=white)](https://qgis.org)
 [![Licence](https://img.shields.io/badge/licence-GPL%20v3-orange)](LICENSE)
 [![Compatible Flash-ANC 1.0](https://img.shields.io/badge/Flash--ANC%201.0-compatible-00A58F)](https://github.com/Cartoyoyo/Flash-ANC)
@@ -37,8 +37,9 @@ Chaque ouvrage est un **symbole standardisé**, vu de dessus, que vous posez sur
 ### Ce que fait le plugin
 
 - ✅ **Une bibliothèque métier complète :** 67 ouvrages (prétraitement, traitement, dispositifs agréés, regards, évacuation, ventilation) et 11 conduites, avec le sens d'écoulement. [Voir la liste](#ouvrages-et-conduites).
-- ✅ **Un dessin fluide :** les conduites s'accrochent aux entrées et aux sorties, ou en piquage sur une autre conduite. Elles suivent les ouvrages que vous déplacez ou tournez, et se coupent toutes seules quand vous insérez un ouvrage dessus. Un seul Ctrl+Z annule tout le geste.
+- ✅ **Un dessin fluide :** les conduites s'accrochent aux entrées et aux sorties, ou en piquage sur une autre conduite. Elles suivent les ouvrages que vous déplacez ou tournez, l'ouvrage suit le bout relié que vous tirez, et se coupent toutes seules quand vous insérez un ouvrage dessus. Un seul Ctrl+Z annule tout le geste.
 - ✅ **Un panneau clair :** en haut, votre projet (**Nouveau**, **Ouvrir**) et les échanges (**Importer**, **Exporter**) ; en dessous, la filière et le dessin. Le dernier projet revient à l'ouverture du panneau.
+- ✅ **Plusieurs filières sous la main :** prenez-en une dans la liste, ou avec **Choisir** directement [sur la carte](#changer-de-filière).
 - ✅ **Moins d'erreurs de filière :** si vous dessinez loin de la filière en cours, ou placez une filière près d'une autre, SchémANC [demande](#nouvelle-filière-ou-existante-) s'il faut en créer une nouvelle.
 - ✅ **Les fonds de l'IGN :** cadastre, photo aérienne et Plan IGN s'ajoutent si le projet QGIS est vide. La commune est trouvée à partir du point cliqué.
 - ✅ **Suivi et fiches techniques :** quatre états (supposé, vu, projeté, hors service), une fiche pour chaque ouvrage et chaque conduite, et plusieurs filières dans un seul fichier GeoPackage. Tout ce que vous posez démarre en « Supposé ».
@@ -87,6 +88,13 @@ Le gestionnaire installe la version publiée sur [plugins.qgis.org](https://plug
 5. Avec **Sélection**, cliquez un ouvrage pour remplir sa fiche.
 6. Cliquez **Imprimer le plan** ou **Exporter**.
 
+### Changer de filière
+
+La filière en cours est affichée dans le bloc **FILIÈRE**. Pour en prendre une autre :
+
+- choisissez son numéro dans la liste : la carte zoome dessus ;
+- ou cliquez **Choisir**, puis son rond, un de ses ouvrages ou une de ses conduites : sa fiche s'ouvre et la carte ne bouge pas. Échap abandonne.
+
 ### Nouvelle filière ou existante ?
 
 SchémANC pose la question dans deux cas :
@@ -107,12 +115,14 @@ La distance est la même pour les deux cas : 300 m au départ. Vous la changez, 
 | **Effacer**, puis un clic | Supprimer l'objet cliqué |
 | **Effacer**, puis un clic sur le rond d'une filière, ou « Effacer toute la filière… » | Supprimer la filière et tout ce qu'elle contient, après confirmation |
 | Glisser le rond violet | Tourner l'ouvrage, de 5° en 5°. Avec Maj : au dixième de degré |
-| Glisser un coude | Le déplacer |
+| Glisser le bout relié d'une conduite | L'ouvrage suit, avec ses autres conduites |
+| Maj et glisser ce bout | Le détacher, ou le relier ailleurs |
+| Glisser un coude ou un bout libre | Le déplacer |
 | Double-clic sur une conduite choisie | Ajouter un coude |
 | Clic droit sur un coude | L'enlever |
 | Clic droit, double-clic ou Entrée pendant un tracé | Terminer la conduite |
 | Retour arrière pendant un tracé | Enlever le dernier point |
-| Échap | Abandonner le tracé |
+| Échap | Abandonner le tracé ou le choix d'une filière |
 | Suppr | Supprimer l'objet choisi |
 | Ctrl+Z, Ctrl+Y | Annuler, rétablir |
 
@@ -144,12 +154,14 @@ SchémANC enregistre tout dans un **projet** : un fichier GeoPackage que vous cr
 | Objet | Champs propres |
 |---|---|
 | **Prétraitement** | Volume, matériau, année de pose |
-| **Traitement** | Surface, longueur, largeur, nombre et dimensions des tranchées, année de pose |
+| **Traitement** | Surface, longueur, largeur, année de pose ; nombre et dimensions des tranchées pour les tranchées d'épandage, l'épandage, les drains et la patte d'araignée |
 | **Dispositif agréé** | Fabricant, modèle, numéro d'agrément, capacité en EH, année de pose |
 | **Regard** | Réseau, volume |
-| **Évacuation** | Milieu récepteur, surface, nombre de tranchées |
+| **Évacuation** | Milieu récepteur, surface ; nombre de tranchées pour les tranchées d'infiltration |
 | **Conduite** | Matériau, diamètre, écoulement (gravitaire ou refoulement), fils d'eau amont et aval, réseau, sens de l'eau |
 | **Tous les ouvrages** | Type, état, orientation, taille du dessin, précision en plan et en altitude (classes A, B, C), commentaire |
+
+Un champ de tranchée déjà rempli dans un fichier reçu reste affiché.
 
 **Matériaux des fosses :** béton, polyéthylène, polyester (PRV), maçonné, inconnu.
 **Matériaux des conduites :** PVC, PVC annelé, PE, PP, fonte, acier, grès, terre cuite, béton, fibrociment, inconnu.
@@ -213,6 +225,7 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 
 | Version | Date | Contenu |
 |---|---|---|
+| **1.02** | 31/12/2026 | Un bout de conduite relié emmène son ouvrage (Maj le détache), bouton « Choisir » pour prendre une filière sur la carte, champs de tranchée réservés aux types concernés |
 | **1.01** | 31/12/2026 | Ventilation et gaine électrique accrochées sur tout le pourtour des dessins, icônes revues, choix à l'import d'une filière de même numéro, signature proposée avant l'export, anciens fichiers Flash-ANC reçus sans rien supprimer de ce qu'ils ne décrivent pas, fichiers d'une version 1.x plus récente jamais refusés, panneau revu (projet et échanges), dernier projet rouvert, question « nouvelle filière ou existante ? » à distance réglable, réglages en deux onglets, fenêtre « À propos » refaite, source du cadastre citée sur le plan |
 | **1.0** | 27/12/2026 | Première version : dessin, fiches, plan PDF, import et export Flash-ANC 1.0 |
 
@@ -221,7 +234,7 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 SchémANC is a free QGIS plugin to draw on-site wastewater systems (septic tanks, treatment units, soil infiltration) in France. It is the free implementation of the [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) exchange model. The interface is in French.
 
 - **Panel**: your project (new, open) and the exchanges (import, export) at the top. The last project reopens with the panel.
-- **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure. One Ctrl+Z undoes the whole action. When you draw far from the current system, or place a new one close to another, SchémANC asks what to do (300 m by default, adjustable, can be turned off).
+- **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure; dragging a connected pipe end moves its structure (Shift detaches it). The **Choisir** button picks another system on the map. One Ctrl+Z undoes the whole action. When you draw far from the current system, or place a new one close to another, SchémANC asks what to do (300 m by default, adjustable, can be turned off).
 - **Print**: a scaled A4 PDF plan, landscape or portrait, with a legend limited to the types in use.
 - **Describe**: a form for each structure and pipe (volume, material, diameter, invert levels, accuracy), four states, and 13 trades to say who drew the plan.
 - **Exchange**: import and export in the open [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) format (GML or GeoPackage). The parcel number and the comments are never exported. SchémANC is **Flash-ANC 1.0 compatible**.

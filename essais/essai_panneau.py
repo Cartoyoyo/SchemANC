@@ -168,6 +168,14 @@ for table, code in tous.items():
     if barre.maximum():
         barre.setValue(barre.maximum()); capture("10_fiche_%s_bas" % table)
 ok("aucun champ technique dans les fiches", not any({"id", "id_filiere", "id_debut", "id_fin", "fid"} & set(f) for f in pn.FICHES.values()))
+def tranchees(table, code, **v):
+    panneau.montrer_objet(objet(table, code, ident="t" + table + code, **v)); app.processEvents()
+    return [k for k in pn.TRANCHEES if k in fiche().champs and not champ(k).isHidden()]
+ok("tranchées d'épandage : les trois champs", tranchees("anc_traitement", "tranchees_epandage") == list(pn.TRANCHEES))
+ok("drains et patte d'araignée aussi", tranchees("anc_traitement", "drains") == tranchees("anc_traitement", "patte_d_araignee") == list(pn.TRANCHEES))
+ok("filtre à sable : aucun champ de tranchée", tranchees("anc_traitement", "filtre_sable_vertical_draine") == [] and not champ("surface_m2").isHidden() and not champ("longueur_m").isHidden(), tranchees("anc_traitement", "filtre_sable_vertical_draine")); capture("10_fiche_filtre_a_sable")
+ok("filtre à sable déjà rempli : le champ reste visible", tranchees("anc_traitement", "filtre_sable_vertical_draine", nb_tranchees=4) == ["nb_tranchees"])
+ok("évacuation : tranchées d'infiltration seulement", tranchees("anc_evacuation", "tranchees_infiltration") == ["nb_tranchees"] and tranchees("anc_evacuation", "puits_infiltration") == [])
 panneau.montrer_objet(objet(c.AUTOUR, "puits")); ok("Autour : fiche courte", any("Reçu dans un fichier" in l.text() for l in fiche().findChildren(QLabel)) and not fiche().champs)
 ok("aucun signal pendant les fiches", pris() == [])
 

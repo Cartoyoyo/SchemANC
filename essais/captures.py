@@ -7,7 +7,7 @@ import os, sys, traceback
 from pathlib import Path
 from qgis.core import QgsProject, QgsRectangle, QgsSettings
 from qgis.PyQt.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer
-from qgis.PyQt.QtGui import QImage, QMouseEvent, QPainter
+from qgis.PyQt.QtGui import QColor, QImage, QMouseEvent, QPainter, QPalette
 from qgis.PyQt.QtTest import QTest
 from qgis.PyQt.QtWidgets import QApplication, QFileDialog, QLineEdit, QMessageBox, QPushButton, QTabWidget, QToolButton
 from qgis.utils import iface
@@ -29,6 +29,7 @@ def captures():
     import SchemANC
     from SchemANC import catalogue as c, gestes as g, panneau
     for x in list(sortie.glob("*.gpkg*")) + list(sortie.glob("*.gml")): x.unlink()
+    pal = QApplication.palette(); pal.setColor(QPalette.ColorRole.Highlight, QColor("#0078d7")); pal.setColor(QPalette.ColorRole.HighlightedText, QColor("white")); QApplication.setPalette(pal)     # même bleu sur tous les PC
     fen = iface.mainWindow(); fen.resize(1366, 700); fen.show(); attendre(300)
     pl = SchemANC.classFactory(iface); pl.initGui(); QgsSettings().remove("schemanc"); QgsSettings().setValue("schemanc/dossier", str(sortie))
     vrais_reglages = panneau.demander_reglages

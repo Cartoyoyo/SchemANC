@@ -47,6 +47,8 @@ class OutilDessin(QgsMapTool):
     geste = pyqtSignal(object, str, object)     # opérations, libellé, identifiant de l'objet visé (None : celui qui est créé)
     point = pyqtSignal(float, float)    # mode « point » : position de la nouvelle filière, en Lambert 93
     filiere_visee = pyqtSignal(str)     # mode « effacer » : clic sur le repère d'une filière
+    filiere_cliquee = pyqtSignal(str)   # mode « choisir » : filière à mettre en cours
+    abandon = pyqtSignal()      # mode « choisir » : Échap
     aide = pyqtSignal(str)
     annuler = pyqtSignal()
     retablir = pyqtSignal()
@@ -58,7 +60,9 @@ class OutilDessin(QgsMapTool):
         self._trace, self._souris, self._accroche = [], None, None
         self._maison = QIcon(str(Path(__file__).parent / "icones" / "filiere_clair.svg")).pixmap(96, 96)
         self._appui, self._glisse, self._apercu, self._muet, self._pan = None, None, [], False, False
+        self._porte = None      # ouvrage emmené par le bout de conduite qu'on tire
         self.reperes = {}      # {identifiant: position} de toutes les filières
+        self.trouver = None      # fonction (point, tolérance) : filière dessinée sous le point, ou None
         self.confirmer = None      # fonction (x, y) : faux, on ne dessine pas là (« nouvelle filière ou existante ? »)
         self._icones, self._cible = {}, None      # _cible : objet sous la souris en mode « effacer »
         self._vers = self._depuis = None
@@ -100,7 +104,7 @@ class OutilDessin(QgsMapTool):
         self._depuis = QgsCoordinateTransform(l93, carte, QgsProject.instance())
 
     def regler(self, mode, type_=None):
-        """mode : selection, ouvrage, conduite, effacer ou point ; type_ : (table, code)."""
+        """mode : selection, choisir (une filière), ouvrage, conduite, effacer ou point ; type_ : (table, code)."""
         self.mode, self.type = mode, type_
         self._oublier()
         self.setCursor(Qt.CursorShape.ArrowCursor if mode == "selection" else Qt.CursorShape.CrossCursor)
@@ -124,6 +128,7 @@ class OutilDessin(QgsMapTool):
         if not garder_trace:
             self._trace = []
         self._appui, self._glisse, self._apercu, self._accroche, self._pan, self._cible = None, None, [], None, False, None
+        self._porte = None
         self.redessiner()
 
     def redessiner(self):
@@ -139,12 +144,13 @@ class OutilDessin(QgsMapTool):
             nom = TYPES[self.type].court if self.type in TYPES else ""
             texte = {
                 "point": "Cliquez l'emplacement de la filière sur la carte.",
+                "choisir": "Cliquez le rond ou un ouvrage de la filière voulue. Échap : abandonner.",
                 "effacer": "Cliquez l'ouvrage, la conduite ou le rond d'une filière à effacer. Ctrl+Z : annuler.",
                 "ouvrage": "Cliquez pour poser : %s." % nom if nom else "Choisissez un ouvrage dans le panneau.",
                 "conduite": ("Cliquez les coudes, puis l'arrivée. Clic droit : terminer. Retour arrière : enlever un point. Échap : abandonner." if self._trace
                              else "Cliquez le départ : %s. Tracez dans le sens de l'eau." % nom if nom else "Choisissez une conduite dans le panneau."),
             }.get(self.mode) or ("Cliquez un ouvrage ou une conduite. Glissez le fond pour déplacer la carte." if o is None
-                                 else "Glissez un coude pour le déplacer. Double-clic : ajouter un coude. Clic droit sur un coude : l'enlever." if o["table"] == CONDUITE
+                                 else "Glissez un point pour le déplacer : au bout relié, l'ouvrage suit (Maj : détacher). Double-clic : ajouter un coude. Clic droit sur un coude : l'enlever." if o["table"] == CONDUITE
                                  else "Glissez pour déplacer : les conduites suivent. Suppr pour effacer.")
         self.aide.emit(texte)
 
@@ -282,6 +288,13 @@ class OutilDessin(QgsMapTool):
             self._apercu = g.transformer(self.objets, o["id"], rotation=round(a, 1) if libre else round(a / 5) * 5.0 % 360)
             self._dire("Orientation : %g°. Maj : au dixième de degré." % self._apercu[0][1]["v"]["rotation"] if self._apercu else None)
         elif quoi == "sommet":
+            a = o["pts"][self._glisse[2]]
+            maj = e.modifiers() & Qt.KeyboardModifier.ShiftModifier
+            porte = None if maj else g.tirer_bout(self.objets, o["id"], self._glisse[2], (a[0] + p[0] - self._appui[1][0], a[1] + p[1] - self._appui[1][1]))
+            if porte:       # pas d'accroche ici : le dessin qu'on emmène reprendrait son propre bout
+                (self._porte, self._apercu), self._accroche = porte, None
+                return
+            self._porte = None
             bout = self._glisse[2] in (0, len(o["pts"]) - 1)
             self._accroche = g.accroche(self.objets, p, tol, sauf=o["id"], bout="E" if self._glisse[2] else "S", depuis=o["pts"][-2 if self._glisse[2] else 1],
                                         code=o["v"].get("type"), pris=o["v"].get("id_debut" if self._glisse[2] else "id_fin")) if bout else None
@@ -299,6 +312,12 @@ class OutilDessin(QgsMapTool):
         p, tol = self._l93(e.pos()), self._metres()
         if self.mode == "point":
             self.point.emit(*p)
+        elif self.mode == "choisir":
+            ident = self.trouver(p, tol) if self.trouver else None
+            if ident:
+                self.filiere_cliquee.emit(ident)
+            else:
+                self._dire("Aucune filière ici. Cliquez son rond ou un de ses ouvrages. Échap : abandonner.")
         elif self.mode == "ouvrage":
             self._poser(p, tol)
         elif self.mode == "effacer":
@@ -319,6 +338,8 @@ class OutilDessin(QgsMapTool):
                     self._dire()
         elif self._glisse:
             quoi, ident, ops = self._glisse[0], self._glisse[1] if len(self._glisse) > 1 else None, self._apercu
+            if self._porte:     # c'est l'ouvrage qui a été déplacé : la signature va sur lui
+                quoi, ident = "deplacer", self._porte
             if self._pan:
                 self.canvas().panActionEnd(e.pos())
             self._oublier()
@@ -400,6 +421,8 @@ class OutilDessin(QgsMapTool):
             self._finir()
         elif quoi == "supprimer":
             self.effacer(self.sel)
+        elif self.mode == "choisir":
+            self.abandon.emit()
         elif self._trace or self._apercu or self._glisse:
             self._oublier()
             self._dire()

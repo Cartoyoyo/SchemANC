@@ -2,7 +2,6 @@
 name=SchémANC
 qgisMinimumVersion=3.44
 qgisMaximumVersion=4.99
-supportsQt6=True
 description=Draw on-site wastewater treatment systems (French ANC) in QGIS: snapped structures and pipes, PDF plan, exchange in the open Flash-ANC format.
 about=[English] SchémANC draws on-site wastewater treatment systems (septic systems, "ANC" in France) directly on the QGIS map, using standardised symbols and pipes. It is the free, open-source implementation of the Flash-ANC exchange model.
     - Library of 67 structures and 11 pipe types, with flow direction.
@@ -22,7 +21,7 @@ about=[English] SchémANC draws on-site wastewater treatment systems (septic sys
     - Import et export Flash-ANC 1.0 (GML ou GeoPackage). La parcelle, les commentaires et le nom ne sont jamais transmis à l'export.
     Le plan est un schéma indicatif, sans valeur de plan de récolement. France métropolitaine, interface en français.
     Code sous licence GPL v3. Le format et les symboles des ouvrages viennent de Flash-ANC, modèle 1.0 du 30/12/2026 (https://github.com/Cartoyoyo/Flash-ANC), sous Licence Ouverte Etalab 2.0.
-version=1.01
+version=1.02
 author=Yoan Laloux
 email=y.laloux@vichy-communaute.fr
 homepage=https://github.com/Cartoyoyo/SchemANC
@@ -31,7 +30,8 @@ tracker=https://github.com/Cartoyoyo/SchemANC
 icon=icones/schemanc.svg
 category=Plugins
 tags=assainissement,assainissement non collectif,ANC,SPANC,schéma,Flash-ANC,GML,GeoPackage
-changelog=1.01 : la ventilation et la gaine électrique s'accrochent sur tout le pourtour des dessins ; icônes revues ; à l'import, une filière de même numéro peut être remplacée ou gardée à part ; signature proposée avant l'export d'une filière modifiée ; un fichier d'une ancienne version de Flash-ANC ne supprime plus ce qui entoure l'installation ni la signature ; un fichier d'une version 1.x plus récente n'est plus refusé.
+changelog=1.02 : un bout de conduite relié emmène son ouvrage quand on le tire (Maj le détache) ; bouton « Choisir » pour prendre une filière sur la carte ; les champs de tranchée ne s'affichent plus que pour les épandages, les drains et les tranchées d'infiltration.
+    1.01 : la ventilation et la gaine électrique s'accrochent sur tout le pourtour des dessins ; icônes revues ; à l'import, une filière de même numéro peut être remplacée ou gardée à part ; signature proposée avant l'export d'une filière modifiée ; un fichier d'une ancienne version de Flash-ANC ne supprime plus ce qui entoure l'installation ni la signature ; un fichier d'une version 1.x plus récente n'est plus refusé ; panneau revu (projet et échanges) ; dernier projet rouvert ; question « nouvelle filière ou existante ? » ; réglages en deux onglets.
     1.0 : première version. Dessin d'une filière, plan PDF, import et export Flash-ANC.
 experimental=False
 deprecated=False

@@ -446,6 +446,20 @@ def deplacer_sommet(objets, ident, index, point):
     return _ops(objets, neufs)
 
 
+def tirer_bout(objets, ident, index, xy):
+    """Bout tenu par un ouvrage, amené en xy : l'ouvrage suit, avec ses autres conduites et son contour. Renvoie (id de l'ouvrage, opérations) ;
+    None pour un coude, un bout libre, une ventilation ou une gaine (leur bout glisse sur le pourtour)."""
+    k = next(o for o in objets if o["id"] == ident)
+    if index not in (0, len(k["pts"]) - 1) or k["v"].get("type") in LIBRES:
+        return None
+    i = 0 if index == 0 else -1
+    for o in objets:
+        if est_ouvrage(o) and any(z["id"] == ident and j == i for z, _l, j, _n in bouts_tenus(objets, o)):
+            (x, y), (a, b) = o["pts"][0], k["pts"][i]
+            return o["id"], transformer(objets, o["id"], xy=(x + xy[0] - a, y + xy[1] - b))
+    return None
+
+
 def ajouter_sommet(objets, ident, xy):
     neufs = {}
     _ajoute_sommet(objets, neufs, ident, tuple(xy))

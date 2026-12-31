@@ -44,9 +44,10 @@ def jouer(epsg):
     def bouge(p, b=Qt.MouseButton.NoButton):
         QApplicationEnvoi(QEvent.Type.MouseMove, p, Qt.MouseButton.NoButton, b)
     def QApplicationEnvoi(t, p, b, bs):
-        app.sendEvent(v, QMouseEvent(t, QPointF(p), QPointF(v.mapToGlobal(p)), b, bs, Qt.KeyboardModifier.NoModifier)); app.processEvents()
+        app.sendEvent(v, QMouseEvent(t, QPointF(p), QPointF(v.mapToGlobal(p)), b, bs, maj[0])); app.processEvents()
     def clic(p, b=Qt.MouseButton.LeftButton):
         bouge(p); QApplicationEnvoi(QEvent.Type.MouseButtonPress, p, b, b); QApplicationEnvoi(QEvent.Type.MouseButtonRelease, p, b, Qt.MouseButton.NoButton)
+    maj = [Qt.KeyboardModifier.NoModifier]
     def tire(a, b, fin=True):
         QApplicationEnvoi(QEvent.Type.MouseButtonPress, a, Qt.MouseButton.LeftButton, Qt.MouseButton.LeftButton)
         for i in range(1, 6): bouge(QPoint(a.x() + (b.x() - a.x()) * i // 5, a.y() + (b.y() - a.y()) * i // 5), Qt.MouseButton.LeftButton)
@@ -80,6 +81,11 @@ def jouer(epsg):
     a, b = de(k2)["pts"]; clic(px([(u + w) / 2 for u, w in zip(a, b)])); ok("clic choisit la conduite", o.sel == k2); double(px([(u + w) / 2 for u, w in zip(a, b)])); ok("double-clic ajoute un coude", len(de(k2)["pts"]) == 3)
     s = de(k2)["pts"][1]; tire(px(s), px((s[0], s[1] - 5))); ok("glisser un coude", math.dist(de(k2)["pts"][1], (s[0], s[1] - 5)) < 0.3); photo("coude")
     clic(px(de(k2)["pts"][1]), Qt.MouseButton.RightButton); ok("clic droit enlève le coude", len(de(k2)["pts"]) == 2)
+    av_r, av_t, p = de(reg)["pts"][0], de(tr_)["pts"][0], de(k2)["pts"][-1]
+    clic(px([(u + w) / 2 for u, w in zip(*de(k2)["pts"])])); tire(px(p), px((p[0] + 2, p[1] - 3)))
+    ok("tirer le bout emmène l'ouvrage", math.dist(de(tr_)["pts"][0], (av_t[0] + 2, av_t[1] - 3)) < 0.3 and de(k2)["v"]["id_fin"] == tr_ and math.dist(de(k2)["pts"][-1], port(tr_, 0)) < 1e-4 and de(reg)["pts"][0] == av_r and o.sel == k2)
+    m.annuler(); p = de(k2)["pts"][-1]; maj[0] = Qt.KeyboardModifier.ShiftModifier; tire(px(p), px((p[0] - 3, p[1] + 8))); maj[0] = Qt.KeyboardModifier.NoModifier
+    ok("avec Maj, le bout se détache", de(k2)["v"]["id_fin"] is None and de(tr_)["pts"][0] == av_t and math.dist(de(k2)["pts"][-1], (p[0] - 3, p[1] + 8)) < 0.3); m.annuler()
     clic(px((X + 16, Y + 2))); ok("cliquer dans le vide au-dessus des tranchées ne choisit rien", o.sel is None)
     e0 = k.extent().center(); tire(px((X + 20, Y + 10)), px((X + 10, Y + 10))); ok("glisser le fond déplace la carte", k.extent().center().distance(e0) > 1); k.setExtent(tr.transformBoundingBox(QgsRectangle(X - 30, Y - 20, X + 30, Y + 20))); app.processEvents()
     clic(px((X - 15, Y))); touche(Qt.Key.Key_Delete); ok("Suppr efface, la conduite reste sans lien", de(fosse) is None and de(k1)["v"]["id_debut"] is None)

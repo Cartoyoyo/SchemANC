@@ -50,6 +50,17 @@ xy = ((de(k1)["pts"][0][0] + de(k1)["pts"][1][0]) / 2, (de(k1)["pts"][0][1] + de
 k3 = trace([{"xy": (X + 5, Y + 12)}, {"xy": xy, "conduite": k1, "segment": 0}])
 ok("piquage : sommet commun, sans lien", len(de(k1)["pts"]) == 3 and math.dist(de(k1)["pts"][1], de(k3)["pts"][-1]) < 0.001 and de(k3)["v"]["id_fin"] is None)
 m.appliquer(g.deplacer_sommet(ob(), k1, 1, {"xy": (X + 6, Y + 5)}), "Coude"); ok("la conduite piquée suit le coude", math.dist(de(k1)["pts"][1], de(k3)["pts"][-1]) < 0.001)
+# bout tenu tiré : l'ouvrage suit
+bac = pose("anc_pretraitement", "bac_a_graisse", X + 50, Y)
+ka = trace([{"xy": (X + 40, Y + 4)}, {"xy": (X + 44, Y)}, acc(bac, 0)]); kb = trace([acc(bac, 1), {"xy": (X + 60, Y)}])
+av_a, av_b, p = list(de(ka)["pts"]), list(de(kb)["pts"]), de(ka)["pts"][-1]
+porte, ops = g.tirer_bout(ob(), ka, 2, (p[0] + 2, p[1] - 3)); m.appliquer(ops, "Déplacer")
+ok("tirer le bout emmène le bac", porte == bac and math.dist(de(bac)["pts"][0], (X + 52, Y - 3)) < 0.001)
+ok("les deux conduites restent reliées", tenu(ka, -1, bac, 0) and tenu(kb, 0, bac, 1) and de(ka)["v"]["id_fin"] == bac and de(kb)["v"]["id_debut"] == bac)
+ok("les autres points ne bougent pas", de(ka)["pts"][:-1] == av_a[:-1] and de(kb)["pts"][1:] == av_b[1:])
+ok("un coude ou un bout libre n'emmène rien", g.tirer_bout(ob(), ka, 1, (X, Y)) is None and g.tirer_bout(ob(), ka, 0, (X, Y)) is None)
+libre_b = g.copie(de(kb), id_debut=None)
+ok("bout sans lien mais posé sur la sortie : le bac suit aussi", g.tirer_bout([libre_b if o["id"] == kb else o for o in ob()], kb, 0, (X, Y))[0] == bac)
 m.appliquer(g.inverser(ob(), k2), "Inverser"); ok("inverser échange les liens", de(k2)["v"]["id_fin"] == reg and de(k2)["v"]["id_debut"] == tr)
 m.appliquer(g.supprimer(ob(), fosse), "Supprimer"); ok("supprimer vide le lien et retire le contour", de(k1)["v"]["id_debut"] is None and not [o for o in ob() if o["table"] == c.CONTOUR])
 fin, n = photo(), 0

@@ -37,8 +37,8 @@ for cle in lu.options("general"):
     valeurs[cle] = lu.get("general", cle)
     print("     %s = %s" % (cle, valeurs[cle].replace("\n", " | ")))
 depot = "https://github.com/Cartoyoyo/SchemANC"
-attendu = {"name": "SchémANC", "version": "1.01", "qgisminimumversion": "3.44", "qgismaximumversion": "4.99",
-           "supportsqt6": "True", "experimental": "False", "hasprocessingprovider": "no",
+attendu = {"name": "SchémANC", "version": "1.02", "qgisminimumversion": "3.44", "qgismaximumversion": "4.99",
+           "experimental": "False", "hasprocessingprovider": "no",
            "homepage": depot, "repository": depot, "tracker": depot}
 for cle, v in attendu.items():
     ok("metadata " + cle, valeurs.get(cle) == v, repr(valeurs.get(cle)))

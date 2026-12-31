@@ -302,6 +302,26 @@ def essai():
     while len(pl.magasin.filieres()) > n_f or total() > n_o:
         if not pl.magasin.annuler(): break
     pl.ouvrir_filiere(f1); attendre(300); ok("questions : le dessin de départ est rendu", len(pl.magasin.filieres()) == n_f and total() == n_o)
+    # bouton « Choisir » : une filière se prend sur la carte
+    ouvertes, vraie_fiche = [], pl._fiche
+    pl._fiche = lambda f, neuve=False: ouvertes.append(f["id"])
+    pl.ouvrir_filiere(f1, zoom=False); aller(R0); QgsSettings().setValue("schemanc/questions", False)
+    pl.nouvelle(); QTimer.singleShot(200, remplir); pl._fiche = vraie_fiche; clic(px((R0[0] + 15, R0[1] + 10))); attendre(200)
+    QgsSettings().remove("schemanc/questions"); autre = pl.filiere; pl._fiche = lambda f, neuve=False: ouvertes.append(f["id"])
+    pl.ouvrir_filiere(f1, zoom=False); vue = k.extent().center().x()
+    choisir = p.bouton_choisir; QTest.mouseClick(choisir, G); attendre(60)
+    ok("« Choisir » : le bouton reste enfoncé, la carte attend", choisir.isChecked() and o.mode == "choisir" and p.outils["selection"].isChecked())
+    clic(QPoint(8, 8)); ok("« Choisir » dans le vide : on attend toujours", o.mode == "choisir" and pl.filiere == f1 and not ouvertes)
+    clic(px((R0[0] + 15, R0[1] + 10))); ok("« Choisir » puis le rond : la filière est en cours, sa fiche s'ouvre, la carte ne bouge pas",
+        autre != f1 and pl.filiere == autre and ouvertes == [autre] and o.mode == "selection" and not choisir.isChecked() and k.extent().center().x() == vue, (ouvertes, o.mode))
+    ouvertes.clear(); QTest.mouseClick(choisir, G); ouvrage = next(z for z in pl.magasin.objets(f1) if g.est_ouvrage(z)); aller(ouvrage["pts"][0]); clic(px(ouvrage["pts"][0]))
+    ok("« Choisir » puis un ouvrage d'une autre filière", pl.filiere == f1 and ouvertes == [f1] and o.mode == "selection", (ouvertes, o.mode))
+    QTest.mouseClick(choisir, G); touche(Qt.Key.Key_Escape); ok("« Choisir » : Échap abandonne", o.mode == "selection" and not choisir.isChecked(), o.mode)
+    QTest.mouseClick(choisir, G); QTest.mouseClick(choisir, G); ok("« Choisir » : second clic sur le bouton abandonne", o.mode == "selection" and not choisir.isChecked(), o.mode)
+    pl._fiche = vraie_fiche
+    while len(pl.magasin.filieres()) > n_f or total() > n_o:
+        if not pl.magasin.annuler(): break
+    pl.ouvrir_filiere(f1); attendre(300)
     # ancien fichier 0.1, en second dans le même projet
     vieux = os.environ.get("SCHEMANC_VIEUX")
     if vieux:

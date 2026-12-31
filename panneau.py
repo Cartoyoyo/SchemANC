@@ -59,6 +59,10 @@ FICHES = {
     CONDUITE: ("type", "materiau", "diametre_mm", "mode_circulation", "fil_eau_amont", "fil_eau_aval", "type_reseau", "sens", "precision_xy", "precision_z", "commentaire"),
 }
 
+# champs de tranchée : montrés pour ces types seulement, et pour les autres s'ils sont déjà remplis (fichier reçu, type changé)
+TRANCHEES = ("nb_tranchees", "tranchee_long_m", "tranchee_larg_m")
+AVEC_TRANCHEES = {"anc_traitement": ("tranchees_epandage", "epandage_non_precise", "drains", "patte_d_araignee"), "anc_evacuation": ("tranchees_infiltration",)}
+
 # Les thèmes de QGIS ne règlent pas bien les couleurs de boutons de la palette : tout part de la couleur du texte et de celle de la sélection.
 STYLE = """
 QPushButton[choix="true"], QToolButton[choix="true"] { border: 1px solid $bord; border-radius: 3px; background: transparent; color: $encre; padding: 4px 1px; }
@@ -407,6 +411,11 @@ class Champ:
             self.zone.editingFinished.connect(self.valider)
             self.zone.textEdited.connect(lambda _t: self._signaler(None))
         self.zone.setObjectName(cle)
+        self.widgets = [self.zone]      # avec son nom et son unité, posés par la fiche
+
+    def montrer(self, oui):
+        for w in self.widgets:
+            w.setVisible(oui)
 
     def _modifie(self):
         return self.zone.document().isModified() if self.genre == "long" else self.zone.isModified()
@@ -499,6 +508,7 @@ class Fiche(QWidget):
         for i, cle in enumerate(FICHES[table]):
             c = self.champs[cle] = Champ(self, cle)
             nom = _texte(c.libelle)
+            c.widgets.append(nom)
             if c.genre == "long":
                 grille.addWidget(nom, 2 * i, 0, 1, 3)
                 grille.addWidget(c.zone, 2 * i + 1, 0, 1, 3)
@@ -519,7 +529,9 @@ class Fiche(QWidget):
             else:
                 grille.addWidget(c.zone, 2 * i, 1, 1, 1 if c.unite else 2)
                 if c.unite:
-                    grille.addWidget(QLabel(c.unite), 2 * i, 2)
+                    unite = QLabel(c.unite)
+                    c.widgets.append(unite)
+                    grille.addWidget(unite, 2 * i, 2)
         col.addLayout(grille)
 
         bas = QHBoxLayout()
@@ -546,6 +558,8 @@ class Fiche(QWidget):
         self._montrer_etat()
         for cle, c in self.champs.items():
             c.remplir(self.v.get(cle), meme)
+            if cle in TRANCHEES and self.table in AVEC_TRANCHEES:
+                c.montrer(self.v.get("type") in AVEC_TRANCHEES[self.table] or self.v.get(cle) not in (None, ""))
 
     def _montrer_etat(self):
         cle = etat_de({"v": self.v})
@@ -737,6 +751,15 @@ class Panneau(QDockWidget):
         cadre, col = self._bloc("filiere", "FILIÈRE")
         self.liste_filieres = Liste()
         self.liste_filieres.activated.connect(self._choisir_filiere)
+        self.bouton_choisir = _bouton("Choisir", lambda: self._choisir_outil("choisir" if self.bouton_choisir.isChecked() else "selection"))
+        self.bouton_choisir.setObjectName("fiche")     # même habit que « Fiche »
+        self.bouton_choisir.setProperty("choix", True)
+        self.bouton_choisir.setCheckable(True)
+        self.bouton_choisir.setFixedHeight(26)
+        self.bouton_choisir.setToolTip("Choisir une filière sur la carte : cliquez son rond ou un de ses ouvrages")
+        icone = _icone_teinte(ICONES / "selection.svg", PALES["selection"])
+        if icone:
+            self.bouton_choisir.setIcon(icone)
         self.bouton_fiche = self._action("Fiche", "fiche_filiere")
         self.bouton_fiche.setObjectName("fiche")
         self.bouton_fiche.setProperty("choix", True)
@@ -748,6 +771,7 @@ class Panneau(QDockWidget):
         ligne = QHBoxLayout()
         ligne.setSpacing(4)
         ligne.addWidget(self.liste_filieres, 1)
+        ligne.addWidget(self.bouton_choisir)
         ligne.addWidget(self.bouton_fiche)
         col.addLayout(ligne)
         self.texte_resume = _texte()
@@ -992,6 +1016,8 @@ class Panneau(QDockWidget):
         self.bouton_effacer_filiere.setVisible(self._outil == "effacer" and self._filiere is not None)
         if self._outil == "point":
             self._aide("Cliquez maintenant sur la carte, à l'emplacement de la filière.\n\nSa fiche s'ouvrira ensuite. Pour abandonner : « Sélection ».")
+        elif self._outil == "choisir":
+            self._aide("Cliquez sur la carte le rond ou un ouvrage de la filière voulue.\n\nPour abandonner : Échap.")
         elif self._outil == "aucun" and self._filiere is not None:
             self._aide("Un autre outil de QGIS est en cours.\n\nCliquez « Sélection », « Ouvrage » ou « Conduite » pour reprendre le dessin.")
         elif self._outil == "effacer":
@@ -1015,13 +1041,14 @@ class Panneau(QDockWidget):
             self._aide("Cliquez un ouvrage ou une conduite sur la carte : sa fiche s'ouvre ici.\n\nPour dessiner, choisissez « Ouvrage » ou « Conduite » au-dessus.")
         self.groupe_outils.setExclusive(False)
         for nom in ("selection", "filiere", "ouvrage", "conduite", "modifier", "effacer"):
-            self.outils[nom].setChecked(nom == ("filiere" if self._outil == "point" else self._outil))
+            self.outils[nom].setChecked(nom == {"point": "filiere", "choisir": "selection"}.get(self._outil, self._outil))
         self.groupe_outils.setExclusive(True)
+        self.bouton_choisir.setChecked(self._outil == "choisir")
         self._cocher_types()
 
     def _activer(self):
         oui = self._filiere is not None
-        for w in (self.bouton_exporter, self.bouton_fiche, self.bouton_imprimer, self.outils["ouvrage"], self.outils["conduite"], self.outils["modifier"], self.outils["effacer"]):
+        for w in (self.bouton_exporter, self.bouton_choisir, self.bouton_fiche, self.bouton_imprimer, self.outils["ouvrage"], self.outils["conduite"], self.outils["modifier"], self.outils["effacer"]):
             w.setEnabled(oui)
 
     def montrer_filieres(self, filieres, ident):
@@ -1053,7 +1080,7 @@ class Panneau(QDockWidget):
             self._montrer_milieu()
 
     def montrer_outil(self, nom):
-        """"selection", "ouvrage", "conduite", "point" (emplacement d'une filière) ou "aucun" (QGIS tient un autre outil)."""
+        """"selection", "choisir" (une filière), "ouvrage", "conduite", "point" (emplacement d'une filière) ou "aucun" (QGIS tient un autre outil)."""
         with self._sans_signal():
             self._outil = nom
             self._montrer_milieu()
