@@ -16,6 +16,7 @@ from .magasin import ErreurMagasin, Magasin
 
 ICI = Path(__file__).resolve().parent
 REGLAGE = "schemanc/"
+DISTANCE = 300    # mètres : au-delà de la filière en cours, ou en deçà d'une autre, on demande « nouvelle ou existante ? »
 FRANCE = (100000.0, 6050000.0, 1240000.0, 7110000.0)    # métropole, en Lambert 93
 
 
@@ -95,6 +96,7 @@ class SchemANC(QObject):
         p.creer_fichier.connect(self.creer_fichier)
         p.ouvrir_fichier.connect(self.ouvrir_fichier)
         o.geste.connect(self.ecrire)
+        o.confirmer = self._confirmer_lieu
         o.choisi.connect(lambda _i: self._fiche_objet())
         o.point.connect(self._placer)
         o.filiere_visee.connect(self._effacer_filiere)
@@ -118,6 +120,9 @@ class SchemANC(QObject):
             self.panneau.raise_()
         if neuf:
             self._projet_change()
+        if oui:
+            self._rouvrir()
+        if neuf:
             self.reglages()
 
     def _visible(self, oui):
@@ -156,6 +161,9 @@ class SchemANC(QObject):
             self.iface.mapCanvas().unsetMapTool(self.outil)
         self._recharger()
         if self.magasin:
+            chemin = next(iter(couches.values())).source().split("|")[0]
+            self.panneau.montrer_projet(chemin)
+            self._reglages().setValue(REGLAGE + "fichier", chemin)     # le dernier ouvert : il reviendra
             f = self.magasin.filieres()
             if f:
                 self.ouvrir_filiere(f[0]["id"], zoom=False)
@@ -188,7 +196,11 @@ class SchemANC(QObject):
         return c
 
     def creer_fichier(self):
-        c = self._choisir_chemin("Créer le fichier de travail", "GeoPackage (*.gpkg)", "filieres_anc.gpkg")
+        dossier, nom, n = Path(self._dossier()), "filieres_anc.gpkg", 1
+        while (dossier / nom).exists():     # proposer un nom libre : jamais un dessin déjà fait
+            n += 1
+            nom = "filieres_anc_%d.gpkg" % n
+        c = self._choisir_chemin("Nouveau projet", "GeoPackage (*.gpkg)", nom)
         if c:
             try:
                 projet.creer_fichier(c, ecraser=True)    # la fenêtre d'enregistrement a déjà demandé la confirmation
@@ -198,13 +210,22 @@ class SchemANC(QObject):
             self._ouvrir(c)
 
     def ouvrir_fichier(self):
-        c = self._choisir_chemin("Ouvrir un fichier de travail", "GeoPackage (*.gpkg)")
+        c = self._choisir_chemin("Charger un projet", "GeoPackage (*.gpkg)")
         if c:
             self._ouvrir(c)
 
-    def _ouvrir(self, chemin):
+    def _rouvrir(self):
+        """À l'ouverture du panneau : le dernier fichier revient, sans aucune question."""
+        if self.magasin or any(c.customProperty(projet.PROP) for c in QgsProject.instance().mapLayers().values()):
+            return     # le projet QGIS a déjà ses couches SchémANC : on n'y touche pas
+        chemin = self._reglages().value(REGLAGE + "fichier", "")
+        if chemin and Path(chemin).is_file():
+            self._ouvrir(Path(chemin), auto=True)
+
+    def _ouvrir(self, chemin, auto=False):
+        """auto : réouverture du dernier fichier ; rien n'est demandé, et un projet QGIS déjà rempli garde sa vue."""
         faute = projet.controler_fichier(chemin)
-        if faute and projet.niveau(chemin) == "0.1":
+        if faute and not auto and projet.niveau(chemin) == "0.1":
             if QMessageBox.question(self.panneau, "Fichier Flash-ANC 0.1", "Ce fichier est en version 0.1. SchémANC doit y ajouter une table. Une copie de sauvegarde est faite à côté. Continuer ?") != QMessageBox.StandardButton.Yes:
                 return
             try:
@@ -221,13 +242,16 @@ class SchemANC(QObject):
         p = QgsProject.instance()
         demander = lambda: QMessageBox.question(self.panneau, "Système de coordonnées", "SchémANC dessine en Lambert 93. Le projet est dans un autre système : les entrées et sorties ne tomberont pas pile sur les icônes. Passer le projet en Lambert 93 ?") == QMessageBox.StandardButton.Yes
         vide = not p.mapLayers()
-        projet.scr(p, demander)
+        if not projet.scr(p, (lambda: False) if auto else demander) and auto:
+            self.alerter("Le projet QGIS n'est pas en Lambert 93 : les entrées et sorties ne tomberont pas pile sur les icônes.")
         if vide:
             projet.fonds(p)
         try:
             self._brancher(projet.ouvrir(p, chemin))
         except projet.ErreurProjet as e:
             self.alerter(e)
+            return
+        if auto and not vide:
             return
         if self.filiere:
             self.prendre("selection")
@@ -240,6 +264,7 @@ class SchemANC(QObject):
     def reglages(self, redemander=False):
         """Technicien, organisme et métier de la personne qui dessine : demandés une fois, puis changés par le menu."""
         lus = {k: self._reglages().value(REGLAGE + k, "") or "" for k in (REDACTEUR, "organisme", "metier")}
+        lus["questions"], lus["distance"] = self._questions(), self._seuil()
         if redemander or not lus[REDACTEUR] or not lus["organisme"] or lus["metier"] not in METIERS:
             from .panneau import demander_reglages
             lus = demander_reglages(self.panneau or self.iface.mainWindow(), lus) or lus
@@ -339,17 +364,69 @@ class SchemANC(QObject):
         self.panneau.montrer_outil("point")
         self._prendre_carte("point")
 
+    def _questions(self):
+        """Réglage « nouvelle filière ou existante ? » : demandé tant qu'il n'est pas décoché."""
+        return self._reglages().value(REGLAGE + "questions", True, type=bool)
+
+    def _seuil(self):
+        """La distance réglée pour la question, en mètres."""
+        return self._reglages().value(REGLAGE + "distance", DISTANCE, type=int)
+
+    def _distance(self, f, p):
+        return g.distance([f] + self.magasin.objets(f["id"]), p)
+
+    def _voisine(self, p, sauf=None):
+        """(filière la plus proche du point à moins de la distance réglée, sa distance) ; (None, 0) s'il n'y en a pas."""
+        d, f = min(((self._distance(f, p), f) for f in self.magasin.filieres() if f["id"] != sauf), key=lambda z: z[0], default=(0, None))
+        return (f, d) if f and d < self._seuil() else (None, 0)
+
+    def _confirmer_lieu(self, x, y):
+        """Avant de poser un ouvrage ou de commencer une conduite. Vrai : on dessine, dans la filière en cours, qui a pu changer."""
+        f = self._objet_filiere()
+        if not f or not self._questions():
+            return True
+        metres = self._distance(f, (x, y))
+        if metres <= self._seuil():
+            return True
+        from .panneau import demander_loin
+        voisine, a_cote = self._voisine((x, y), sauf=f["id"])
+        nom = lambda z: z["v"].get("numero") or "sans numéro"
+        reponse = demander_loin(self.panneau, nom(f), metres, nom(voisine) if voisine else None, a_cote)
+        if reponse == "voisine":
+            self.ouvrir_filiere(voisine["id"], zoom=False)
+        elif reponse == "nouvelle":     # le point cliqué devient l'emplacement de la filière ; le clic suivant dessine
+            self.reglages()     # demandés s'ils manquent : sans organisme, la filière ne s'exporte pas
+            self._creer(dict(numero=self._numero_suivant(), nature_plan="schema_indicatif", **self._moi(True)), x, y)
+        return reponse in ("continuer", "voisine")
+
+    def _creer(self, v, x, y):
+        """Nouvelle filière à cet endroit : sa fiche s'ouvre ; vrai si elle est créée."""
+        i = g.nouvel_id()
+        f = {"table": FILIERE, "id": i, "v": dict(v, id=i), "pts": [(x, y)]}
+        if not self._fiche(f, neuve=True):
+            return False
+        self.filiere = i
+        self._recharger()
+        return True
+
     def _placer(self, x, y):
         """Emplacement cliqué : la commune est cherchée, puis la fiche s'ouvre."""
         v, self._attente = self._attente, None
         self.outil.regler("selection")
         if v is None:
             return
-        i = g.nouvel_id()
-        f = {"table": FILIERE, "id": i, "v": dict(v, id=i), "pts": [(x, y)]}
-        if self._fiche(f, neuve=True):
-            self.filiere = i
-            self._recharger()
+        voisine, metres = self._voisine((x, y)) if self._questions() else (None, 0)
+        if voisine:
+            from .panneau import demander_pres
+            reponse = demander_pres(self.panneau, voisine["v"].get("numero") or "sans numéro", metres)
+            if reponse == "modifier":
+                self.ouvrir_filiere(voisine["id"], zoom=False)
+                self.prendre("ouvrage")
+                return
+            if reponse != "nouvelle":
+                self.panneau.montrer_outil("selection")
+                return
+        if self._creer(v, x, y):
             self.prendre("ouvrage")
         else:
             self.panneau.montrer_outil("selection")

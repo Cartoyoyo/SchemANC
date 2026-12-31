@@ -62,7 +62,7 @@ def essai():
     def touche(t, m=Qt.KeyboardModifier.NoModifier): QTest.keyClick(QApplication.focusWidget() or k, t, m); attendre(60)
     CTRL = Qt.KeyboardModifier.ControlModifier
     # fichier
-    chemins["ecrire"] = str(sortie / "Filières d'essai.gpkg"); appuie("Créer un fichier"); chemins.clear()
+    chemins["ecrire"] = str(sortie / "Filières d'essai.gpkg"); appuie("Nouveau projet"); chemins.clear()
     ok("fichier créé et couches ajoutées", pl.magasin is not None and len(pl.magasin.couches) == len(c.TABLES)); ok("projet en Lambert 93", k.mapSettings().destinationCrs().authid() == "EPSG:2154")
     attendre(2500); photo("2_france"); from qgis.gui import QgsLocatorWidget
     print("     recherche de QGIS :", [(f.name(), f.prefix() or f.activePrefix()) for w in fen.findChildren(QgsLocatorWidget) for f in w.locator().filters()], file=journal)
@@ -84,6 +84,7 @@ def essai():
     appuie("Filière"); ok("outil d'emplacement", o.mode == "point" and p.outils["filiere"].isChecked()); appuie("Sélection"); ok("« Sélection » abandonne l'emplacement", o.mode == "selection" and pl._attente is None); appuie("Filière"); envoie(QEvent.Type.MouseMove, px((X, Y)), R, R); photo("2_emplacement"); QTimer.singleShot(200, remplir); clic(px((X, Y)))
     ok("filière créée", pl.filiere is not None and pl._objet_filiere()["v"]["numero"] == "F-1" and pl._objet_filiere()["v"]["dessine_par"] == "bureau_etudes", o.mode)
     k.setExtent(QgsRectangle(X - 24, Y - 14, X + 36, Y + 14)); attendre(200)
+    ok("bandeau : nom du projet", p.nom_projet.text() == "Filières d'essai", p.nom_projet.text()); p.grab().save(str(sortie / "2_panneau.png"))
     # palette
     def poser(famille, court, x, y):
         if o.mode != "ouvrage": appuie("Ouvrage")
@@ -241,8 +242,66 @@ def essai():
     # Ctrl+Z juste après un bouton du panneau, sans revenir sur la carte
     r0 = vise()["v"].get("rotation") or 0; bouton("+15°").setFocus(); appuie("+15°"); ok("bouton +15°", (vise()["v"].get("rotation") or 0) != r0); touche(Qt.Key.Key_Z, CTRL); ok("Ctrl+Z après un bouton du panneau", (vise()["v"].get("rotation") or 0) == r0, type(QApplication.focusWidget()).__name__)
     # fichier rempli, ouvert dans un projet vide : cliquer tout de suite
-    plein = str(sortie / "Filières d'essai.gpkg"); prj.clear(); attendre(200); chemins["lire"] = plein; appuie("Ouvrir un fichier"); attendre(900)
+    plein = str(sortie / "Filières d'essai.gpkg"); prj.clear(); attendre(200); chemins["lire"] = plein; appuie("Charger un projet"); attendre(900)
     ok("ouvrir : filière cadrée et outil en main", k.mapTool() is o and k.extent().contains(QgsRectangle(*g.emprise(o.objets, 0.0))) and k.extent().width() < 500, k.extent().toString(0)); clic(px(vise()["pts"][0])); ok("ouvrir puis cliquer : la fiche s'ouvre", o.sel == vise()["id"] and c.type_de(vise()).court in " ".join(l.text() for l in p.findChildren(QLabel) if l.isVisible())); photo("10_ouvert")
+    # « nouvelle filière ou existante ? » : à plus de 300 m en dessinant, à moins de 300 m en plaçant une filière
+    QgsSettings().remove("schemanc/questions")
+    dits, rep, vrais = [], {}, (panneau.demander_loin, panneau.demander_pres)
+    def capture_question():
+        d = QApplication.activeModalWidget()
+        if d is None: QTimer.singleShot(100, capture_question); return
+        d.grab().save(str(sortie / ("11_question_%s.png" % rep["photo"]))); d.reject()
+    for nom_q, args in (("loin", ("F-1", 450, "F-2", 40)), ("pres", ("F-1", 40))):
+        rep["photo"] = nom_q; QTimer.singleShot(300, capture_question)
+        ok("fenêtre « %s » : Échap ne choisit rien" % nom_q, getattr(panneau, "demander_" + nom_q)(p, *args) is None)
+    panneau.demander_loin = lambda pa, num, m, voisine, a_cote=0: (dits.append(("loin", num, round(m), voisine, round(a_cote))), rep.get("loin"))[1]
+    panneau.demander_pres = lambda pa, num, m: (dits.append(("pres", num, round(m))), rep.get("pres"))[1]
+    conduite = {"table": c.CONDUITE, "pts": [(0, 0), (1000, 0)]}
+    ok("distance : au milieu d'une longue conduite", g.distance([conduite], (500, 12)) == 12)
+    f1 = pl.filiere; R0 = pl._objet_filiere()["pts"][0]
+    loin = (R0[0] + 2000, R0[1])
+    def aller(xy): k.setExtent(QgsRectangle(xy[0] - 30, xy[1] - 20, xy[0] + 30, xy[1] + 20)); attendre(200)
+    total = lambda: sum(len(pl.magasin.objets(f["id"])) for f in pl.magasin.filieres())
+    n_f, n_o = len(pl.magasin.filieres()), total()
+    aller(loin); appuie("Ouvrage"); appuie("Regards"); b = p.tuiles["anc_regard", "collecte"] if ("anc_regard", "collecte") in p.tuiles else next(t for cle, t in p.tuiles.items() if cle[0] == "anc_regard"); QTest.mouseClick(b, G)
+    clic(px(loin)); ok("loin, Annuler : question posée, rien de posé", len(dits) == 1 and dits[0][:2] == ("loin", "F-1") and total() == n_o and len(pl.magasin.filieres()) == n_f, dits)
+    rep["loin"] = "continuer"; clic(px(loin)); ok("loin, continuer : posé sur la filière en cours", total() == n_o + 1 and pl.filiere == f1, total() - n_o)
+    pl.annuler(); attendre(200); dits.clear(); rep["loin"] = "nouvelle"; QTimer.singleShot(200, remplir); clic(px(loin))
+    f2 = pl.filiere; ok("loin, nouvelle filière : créée au point cliqué, outil gardé", len(pl.magasin.filieres()) == n_f + 1 and f2 != f1 and total() == n_o and o.mode == "ouvrage" and math.dist(pl._objet_filiere()["pts"][0], loin) < 1, (len(pl.magasin.filieres()) - n_f, o.mode))
+    dits.clear(); clic(px(loin)); ok("le clic suivant dessine sans question", total() == n_o + 1 and not dits, dits)
+    # placer une filière près d'une autre
+    pres = (loin[0] + 100, loin[1]); aller(pres); numero = pl._objet_filiere()["v"]["numero"]
+    dits.clear(); rep["pres"] = None; appuie("Filière"); clic(px(pres)); ok("près, Annuler : aucune filière de plus", len(dits) == 1 and dits[0][:2] == ("pres", numero) and len(pl.magasin.filieres()) == n_f + 1 and o.mode == "selection", dits)
+    pl.ouvrir_filiere(f1, zoom=False); rep["pres"] = "modifier"; appuie("Filière"); clic(px(pres)); ok("près, modifier : la filière proche est ouverte, outil Ouvrage", pl.filiere == f2 and o.mode == "ouvrage" and len(pl.magasin.filieres()) == n_f + 1, (pl.filiere == f2, o.mode))
+    # loin de la filière en cours mais près d'une autre
+    pl.ouvrir_filiere(f1, zoom=False); dits.clear(); rep["loin"] = "voisine"; n_o2 = total(); clic(px(pres)); ok("loin, « modifier la voisine » : posé sur elle", dits and dits[0][3] == numero and pl.filiere == f2 and total() == n_o2 + 1, dits)
+    # conduite : demandé au premier point
+    pl.ouvrir_filiere(f1, zoom=False); tres_loin = (R0[0] - 2000, R0[1]); aller(tres_loin); appuie("Conduite"); dits.clear(); rep["loin"] = None; clic(px(tres_loin)); ok("conduite, Annuler : aucun point", len(dits) == 1 and not o._trace, dits)
+    rep["loin"] = "continuer"; dits.clear(); clic(px(tres_loin)); clic(px((tres_loin[0] + 5, tres_loin[1]))); ok("conduite, continuer : une seule question pour le tracé", len(dits) == 1 and len(o._trace) == 2, (len(dits), len(o._trace))); touche(Qt.Key.Key_Escape)
+    # conduite puis « Nouvelle filière » : le premier point devient l'emplacement, l'outil reste
+    pl.ouvrir_filiere(f1, zoom=False); autre_bout = (R0[0], R0[1] - 2000); aller(autre_bout); appuie("Conduite"); dits.clear(); rep["loin"] = "nouvelle"; nb = len(pl.magasin.filieres())
+    QTimer.singleShot(200, remplir); clic(px(autre_bout)); ok("conduite, nouvelle filière : créée, outil gardé, aucun point", len(pl.magasin.filieres()) == nb + 1 and o.mode == "conduite" and not o._trace and pl._objet_filiere()["v"]["organisme"], (len(pl.magasin.filieres()) - nb, o.mode, len(o._trace)))
+    dits.clear(); clic(px(autre_bout)); ok("le clic suivant commence la conduite sans question", len(o._trace) == 1 and not dits, (len(o._trace), dits)); touche(Qt.Key.Key_Escape)
+    pl.ouvrir_filiere(f1, zoom=False); aller(tres_loin)
+    # tuile tirée puis Annuler : rien, pas de fiche
+    appuie("Ouvrage"); tuile = b; milieu = tuile.rect().center(); rep["loin"] = None; dits.clear(); n_o3 = total()
+    souris(QEvent.Type.MouseButtonPress, milieu, G, G)
+    for i in range(1, 6): souris(QEvent.Type.MouseMove, milieu + (la(tres_loin) - milieu) * i / 5, R, G)
+    souris(QEvent.Type.MouseButtonRelease, la(tres_loin), G, R); attendre(100); ok("tuile lâchée loin, Annuler : rien de posé, outil gardé", len(dits) == 1 and total() == n_o3 and o.mode == "ouvrage", (len(dits), o.mode))
+    # case décochée
+    QgsSettings().setValue("schemanc/questions", False); dits.clear(); clic(px(tres_loin)); ok("réglage décoché : aucune question en dessinant", not dits and total() == n_o3 + 1, dits)
+    appuie("Filière"); QTimer.singleShot(200, remplir); clic(px((tres_loin[0] + 50, tres_loin[1]))); ok("réglage décoché : aucune question en plaçant une filière", not dits and len(pl.magasin.filieres()) == n_f + 3, dits)
+    # distance réglée à 50 m : elle vaut pour le dessin comme pour le placement d'une filière
+    QgsSettings().remove("schemanc/questions"); QgsSettings().setValue("schemanc/distance", 50); vide = (R0[0], R0[1] + 3000); aller(vide); appuie("Ouvrage"); QTest.mouseClick(b, G)
+    rep["loin"] = "nouvelle"; QTimer.singleShot(200, remplir); clic(px(vide)); dits.clear(); n_o4 = total()
+    clic(px((vide[0] + 20, vide[1]))); ok("50 m réglés : à 20 m, aucune question", not dits and total() == n_o4 + 1, dits)
+    rep["loin"] = None; aller((vide[0] + 90, vide[1])); clic(px((vide[0] + 90, vide[1]))); ok("50 m réglés : à 70 m, la question vient", len(dits) == 1 and dits[0][0] == "loin" and total() == n_o4 + 1, dits)
+    dits.clear(); nb = len(pl.magasin.filieres()); appuie("Filière"); QTimer.singleShot(200, remplir); clic(px((vide[0] + 90, vide[1]))); ok("50 m réglés : une filière placée à 70 m, aucune question", not dits and len(pl.magasin.filieres()) == nb + 1, dits)
+    dits.clear(); rep["pres"] = None; appuie("Filière"); clic(px((vide[0] + 60, vide[1]))); ok("50 m réglés : une filière à 30 m d'une autre, la question vient", len(dits) == 1 and dits[0][0] == "pres", dits)
+    QgsSettings().remove("schemanc/distance"); panneau.demander_loin, panneau.demander_pres = vrais
+    while len(pl.magasin.filieres()) > n_f or total() > n_o:
+        if not pl.magasin.annuler(): break
+    pl.ouvrir_filiere(f1); attendre(300); ok("questions : le dessin de départ est rendu", len(pl.magasin.filieres()) == n_f and total() == n_o)
     # ancien fichier 0.1, en second dans le même projet
     vieux = os.environ.get("SCHEMANC_VIEUX")
     if vieux:
@@ -254,6 +313,34 @@ def essai():
     # nom sans extension connue
     (sortie / "commune.2026.gpkg").write_text("précieux"); non = []; QMessageBox.question = staticmethod(lambda *a, **q: (non.append(a[2]), QMessageBox.StandardButton.No)[1]); chemins["ecrire"] = str(sortie / "commune.2026"); pl.creer_fichier(); chemins.clear()
     ok("nom complété : demande avant de remplacer", len(non) == 1 and (sortie / "commune.2026.gpkg").read_text() == "précieux")
+    # le dernier projet revient à l'ouverture du panneau, sans aucune fenêtre
+    def relancer():
+        pl.unload(); attendre(300); QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete); attendre(100)
+        x = SchemANC.classFactory(iface); x.initGui(); x.action.trigger(); attendre(700); return x
+    ici = lambda: Path(pl.magasin.couches[c.FILIERE].source().split("|")[0]) if pl.magasin else None
+    questions = []; QMessageBox.question = staticmethod(lambda *a, **q: (questions.append(a[2]), QMessageBox.StandardButton.No)[1])
+    prj.clear(); attendre(200); QgsSettings().setValue("schemanc/fichier", plein); pl = relancer()
+    ok("réouverture : projet vide, le dernier fichier revient", ici() == Path(plein) and pl.panneau.nom_projet.text() == "Filières d'essai" and k.mapTool() is pl.outil, ici())
+    autre_f = sortie / "autre.gpkg"; projet.creer_fichier(autre_f, ecraser=True); QgsSettings().setValue("schemanc/fichier", str(autre_f)); pl = relancer()
+    ok("réouverture : le fichier déjà dans le projet reste", ici() == Path(plein), ici())
+    pl.panneau.ouvrir_fichier  # signal présent
+    prj.clear(); attendre(200); ok("« Nouveau projet » de QGIS, panneau ouvert : rien ne revient", pl.magasin is None and not prj.mapLayers())
+    QgsSettings().setValue("schemanc/fichier", str(sortie / "disparu.gpkg")); pl = relancer()
+    ok("réouverture : fichier disparu, accueil sans fenêtre", pl.magasin is None and QApplication.activeModalWidget() is None and pl.panneau.pages.currentIndex() == 1)
+    prj.clear(); attendre(200); prj.setCrs(QgsCoordinateReferenceSystem("EPSG:4326"))
+    point = QgsVectorLayer("Point?crs=EPSG:4326", "Autre couche", "memory"); prj.addMapLayer(point); k.setExtent(QgsRectangle(2.0, 45.0, 3.0, 46.0)); attendre(300)
+    vue_avant = k.extent(); QgsSettings().setValue("schemanc/fichier", plein); pl = relancer()
+    ok("réouverture : projet rempli hors Lambert 93, ni question ni changement de système", ici() == Path(plein) and prj.crs().authid() == "EPSG:4326" and not questions, (prj.crs().authid(), questions))
+    ok("réouverture : projet rempli, vue gardée et outil non pris", abs(k.extent().center().x() - vue_avant.center().x()) < 0.01 and abs(k.extent().width() - vue_avant.width()) < 0.05 and k.mapTool() is not pl.outil, (vue_avant.toString(3), k.extent().toString(3)))
+    prj.clear(); attendre(200); reste = QgsVectorLayer("Point?crs=EPSG:2154", "Fichier déplacé", "memory"); reste.setCustomProperty(projet.PROP, c.FILIERE); prj.addMapLayer(reste); pl = relancer()
+    ok("réouverture : des couches SchémANC sans fichier restent en place", pl.magasin is None and reste.id() in prj.mapLayers())
+    prj.clear(); attendre(200); pl = relancer(); QgsSettings().setValue("schemanc/fichier", plein); prj.clear(); attendre(200); pl.panneau.close(); attendre(200); pl.action.trigger(); attendre(700)
+    ok("réouverture : panneau fermé puis rouvert, le dernier fichier revient", ici() == Path(plein), ici())
+    for nom in ("filieres_anc.gpkg", "filieres_anc_2.gpkg"): (sortie / nom).write_text("pris")
+    proposes, vrai_dialogue = [], QFileDialog.getSaveFileName
+    QFileDialog.getSaveFileName = staticmethod(lambda pa, t, d, f: (proposes.append(Path(d).name), ("", f))[1]); pl.creer_fichier(); QFileDialog.getSaveFileName = vrai_dialogue
+    ok("nouveau projet : le nom proposé est libre", proposes == ["filieres_anc_3.gpkg"], proposes)
+    p, o = pl.panneau, pl.outil
     p.close(); attendre(200); ok("panneau fermé : la carte est libre", k.mapTool() is not o)
     pl.action.trigger(); attendre(300); visible = pl.panneau.isVisible(); pl.unload(); attendre(500); QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete); attendre(200)
     ok("déchargement propre, panneau ouvert", visible and pl.panneau is None); ok("aucune erreur Python pendant tout l'essai", not fautes, fautes)

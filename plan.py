@@ -274,7 +274,9 @@ def credits(fonds):
     for f in fonds:
         source = f.source().lower()
         dits = [z for z in f.metadata().rights() if z] or [z for z in (f.serverProperties().attribution(),) if z]
-        if "data.geopf.fr" in source or "wxs.ign.fr" in source:
+        if "cadastralparcels" in source:     # servi par l'IGN : le nommer, on ne le prend pas pour un « fond IGN »
+            dits = ["cadastre (DGFiP / IGN)"]
+        elif "data.geopf.fr" in source or "wxs.ign.fr" in source:
             dits = ["© IGN, Géoplateforme"]
         elif "openstreetmap" in source or "osm" in source or "openstreetmap" in f.name().lower():
             dits = ["© contributeurs OpenStreetMap"]

@@ -109,6 +109,11 @@ def _projete(p, a, b):
     return math.dist(p, q), q
 
 
+def distance(objets, p):
+    """Mètres entre un point et le plus proche des objets : centre d'un ouvrage, trait d'une conduite, rond d'une filière."""
+    return min((_projete(p, a, b)[0] for o in objets if o["table"] != CONTOUR for a, b in zip(o["pts"], o["pts"][1:] or o["pts"])), default=math.inf)
+
+
 def _dans(o, p):
     """Le point est-il sous le dessin de l'ouvrage ?"""
     u, w = vers_icone(o, p)

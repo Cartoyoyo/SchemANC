@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Essai de la section E : python-qgis essais/essai_a_propos.py <dossier de sortie>."""
-import os, sys, types
+import os, re, sys, types
 from configparser import ConfigParser
 from pathlib import Path
 
@@ -95,7 +95,12 @@ ok("aucun paragraphe coupé", not coupes, str(coupes))
 boutons = {b.text(): b for b in f.findChildren(QPushButton)}
 ok("aucun bouton ni badge coupé", all(b.width() >= b.sizeHint().width() for b in boutons.values()),
    str([(t, b.width(), b.sizeHint().width()) for t, b in boutons.items()]))
-ok("version lue dans metadata.txt", "Version " + valeurs["version"] in boutons, str(list(boutons)))
+textes = [l.text() for l in f.findChildren(QLabel)]
+ok("version lue dans metadata.txt", any("version %s</a>" % valeurs["version"] in t for t in textes))
+images = [i for t in textes for i in re.findall(r'<img src="([^"]+)"', t)]
+ok("les 5 badges se chargent", len(images) == 5 and all(not QImage(i).isNull() for i in images), str(images))
+logo = f.findChild(QLabel, "logo").pixmap()
+ok("le logo se charge", not logo.isNull())
 f.grab().save(str(sortie / ("a_propos_%s.png" % v)))
 for texte, b in boutons.items():
     if texte != "Fermer":
@@ -103,9 +108,11 @@ for texte, b in boutons.items():
         b.click()
         ok("« %s » ouvre une adresse" % texte, len(ouverts) == n + 1 and ouverts[-1].startswith("https://"), ouverts[-1])
 ok("README ouvert par son bouton", a_propos.README in ouverts)
-auteur = next(l for l in f.findChildren(QLabel) if "Yoan Laloux" in l.text())
-auteur.linkActivated.emit(a_propos.LINKEDIN)
-ok("lien LinkedIn", ouverts[-1] == a_propos.LINKEDIN and a_propos.LINKEDIN in auteur.text())
+for l in f.findChildren(QLabel):
+    for url in re.findall(r'<a href="([^"]+)"', l.text()):
+        l.linkActivated.emit(url)
+        ok("lien ouvert : " + url, ouverts[-1] == url and url.startswith("https://"))
+ok("liens LinkedIn et historique", a_propos.LINKEDIN in ouverts and a_propos.README + "#historique" in ouverts)
 boutons["Fermer"].click()
 ok("« Fermer » ferme", not f.isVisible())
 

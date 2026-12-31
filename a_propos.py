@@ -1,22 +1,35 @@
 # -*- coding: utf-8 -*-
-"""Fenêtre « À propos » de SchémANC."""
+"""Fenêtre « À propos » de SchémANC, sur le modèle de CanaPlan."""
 from configparser import ConfigParser
 from pathlib import Path
 
-from qgis.PyQt.QtCore import QRect, Qt, QUrl
-from qgis.PyQt.QtGui import QColor, QDesktopServices, QFont, QIcon, QLinearGradient, QPainter
-from qgis.PyQt.QtWidgets import QDialog, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from qgis.PyQt.QtCore import Qt, QUrl
+from qgis.PyQt.QtGui import QDesktopServices, QIcon
+from qgis.PyQt.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 ICI = Path(__file__).resolve().parent
+IMAGES = ICI / "icones" / "a_propos"
 DEPOT = "https://github.com/Cartoyoyo/SchemANC"
-README = DEPOT + "#readme"
+README = DEPOT + "/blob/main/README.md"
 LINKEDIN = "https://www.linkedin.com/in/ylaloux/"
-LARGEUR = 580
+FLASH_ANC = "https://github.com/Cartoyoyo/Flash-ANC"
+AUTEUR = "Yoan Laloux"
+LARGEUR = 800
 
 PRESENTATION = (
-    "SchémANC sert à dessiner des filières d'assainissement non collectif et à les imprimer.",
-    "La filière est représentée à l'aide de conduites et de symboles standardisés.",
-    "C'est l'implémentation libre du modèle Flash-ANC : plan PDF à l'échelle et échange en GML.",
+    "<p align='justify'>Réaliser un schéma de filière ANC clair, lisible et standardisé prend vite du temps. "
+    "SchémANC simplifie ce travail. C'est l'implémentation libre du modèle d'échange Flash-ANC : "
+    "une extension QGIS gratuite.</p>"
+    "<p align='justify'>Vous dessinez directement sur la carte, dans un panneau à droite de QGIS. "
+    "Le plugin sert à :</p>"
+    "<ul>"
+    "<li>créer des schémas de filières d'assainissement non collectif ;</li>"
+    "<li>imprimer la filière sur une carte ;</li>"
+    "<li>transmettre votre travail à celui qui en a besoin, sans qu'il ait à le redessiner ;</li>"
+    "<li>tenir à jour l'inventaire de votre patrimoine ANC.</li>"
+    "</ul>"
+    "<p align='justify'>Le format et les symboles des ouvrages viennent de Flash-ANC, modèle 1.0 du 30/12/2026, "
+    "sous Licence Ouverte Etalab 2.0.</p>"
 )
 A_SAVOIR = (
     "Les fichiers sont des schémas indicatifs.",
@@ -36,54 +49,28 @@ def ouvrir(url):
     QDesktopServices.openUrl(QUrl(url))
 
 
-class Bandeau(QWidget):
-    """Bandeau bleu : icône, nom et rôle du plugin."""
-
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self.setFixedHeight(96)
-
-    def paintEvent(self, _evenement):
-        p = QPainter(self)
-        p.setRenderHint(QPainter.RenderHint.Antialiasing)
-        fond = QLinearGradient(0, 0, self.width(), 0)
-        fond.setColorAt(0, QColor("#1d4e77"))
-        fond.setColorAt(1, QColor("#2a6a9e"))
-        p.fillRect(self.rect(), fond)
-        QIcon(str(ICI / "icones" / "schemanc.svg")).paint(p, QRect(20, 16, 64, 64))
-        p.setPen(QColor("white"))
-        police = QFont(self.font())
-        police.setPixelSize(30)
-        police.setBold(True)
-        p.setFont(police)
-        p.drawText(QRect(102, 16, self.width() - 110, 40), Qt.AlignmentFlag.AlignVCenter, "SchémANC")
-        police.setPixelSize(14)
-        police.setBold(False)
-        p.setFont(police)
-        p.drawText(QRect(102, 56, self.width() - 110, 24), Qt.AlignmentFlag.AlignVCenter,
-                   "L'assainissement non collectif, dessiné dans QGIS")
-        p.end()
+def _trait():
+    trait = QFrame()
+    trait.setFrameShape(QFrame.Shape.HLine)
+    trait.setFrameShadow(QFrame.Shadow.Sunken)
+    return trait
 
 
-def _badge(texte, couleur, url):
-    b = QPushButton(texte)
-    b.setCursor(Qt.CursorShape.PointingHandCursor)
-    b.setToolTip(url)
-    b.setAutoDefault(False)
-    b.setStyleSheet(
-        "QPushButton {background: %s; color: white; border: none; border-radius: 4px; padding: 4px 10px;}"
-        "QPushButton:hover, QPushButton:focus {text-decoration: underline;}" % couleur
-    )
-    b.clicked.connect(lambda _coche=False: ouvrir(url))
-    return b
-
-
-def _texte(html):
+def _liens(html):
+    """Texte centré dont les liens passent par ouvrir()."""
     lbl = QLabel(html)
     lbl.setTextFormat(Qt.TextFormat.RichText)
-    lbl.setWordWrap(True)
+    lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
     lbl.linkActivated.connect(lambda url: ouvrir(url))
     return lbl
+
+
+def _badges(*badges):
+    """Rangée de badges cliquables : (nom de l'image, adresse)."""
+    return _liens("&nbsp;&nbsp;".join(
+        '<a href="%s"><img src="%s"></a>' % (url, (IMAGES / ("badge_%s.png" % nom)).as_posix())
+        for nom, url in badges
+    ))
 
 
 class FenetreAPropos(QDialog):
@@ -92,57 +79,56 @@ class FenetreAPropos(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("À propos de SchémANC")
+        self.setModal(True)
+        self.setMinimumWidth(LARGEUR)
+        self.setWindowIcon(QIcon(str(ICI / "icones" / "schemanc.svg")))
         page = QVBoxLayout(self)
-        page.setContentsMargins(0, 0, 0, 0)
-        page.setSpacing(0)
-        page.addWidget(Bandeau())
-        corps = QVBoxLayout()
-        corps.setContentsMargins(20, 14, 20, 16)
-        corps.setSpacing(10)
-        page.addLayout(corps)
+        page.setContentsMargins(24, 16, 24, 14)
+        page.setSpacing(6)
 
-        badges = QHBoxLayout()
-        badges.setSpacing(6)
-        for texte, couleur, url in (
-            ("Version " + version(), "#2a6a9e", DEPOT),
-            ("QGIS 3.44 et 4", "#3d7a2a", "https://qgis.org"),
-            ("GPL v3", "#555f68", "https://www.gnu.org/licenses/gpl-3.0.html"),
-            ("Compatible Flash-ANC 1.0", "#9a5300", "https://github.com/Cartoyoyo/Flash-ANC"),
-        ):
-            badges.addWidget(_badge(texte, couleur, url))
-        badges.addStretch()
-        corps.addLayout(badges)
+        logo = QLabel()
+        logo.setObjectName("logo")
+        logo.setPixmap(QIcon(str(IMAGES / "logo_complet.svg")).pixmap(300, 78))
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        page.addWidget(logo)
+        page.addWidget(_badges(("qgis", "https://qgis.org"), ("flash_anc", FLASH_ANC), ("langue", README)))
+        page.addWidget(_trait())
 
-        for paragraphe in PRESENTATION:
-            corps.addWidget(_texte("<p align='justify'>%s</p>" % paragraphe))
+        presentation = QLabel(PRESENTATION)
+        presentation.setTextFormat(Qt.TextFormat.RichText)
+        presentation.setWordWrap(True)
+        page.addWidget(presentation)
 
-        encadre = _texte("<b>À savoir</b><br>" + "<br>".join(A_SAVOIR))
+        encadre = QLabel("<b>À savoir</b> — " + " ".join(A_SAVOIR))
         encadre.setObjectName("a_savoir")
+        encadre.setWordWrap(True)
+        encadre.setAlignment(Qt.AlignmentFlag.AlignJustify)
         encadre.setStyleSheet(
-            "QLabel#a_savoir {background: #fdf0dc; color: #3a2600; border: 1px solid #e08a1e;"
-            " border-left: 5px solid #e08a1e; border-radius: 4px; padding: 8px 10px;}"
+            "QLabel#a_savoir {background: #FFF4E5; color: #6B4200; border: 1px solid #E0A040;"
+            " border-radius: 4px; padding: 6px;}"
         )
-        corps.addWidget(encadre)
+        page.addWidget(encadre)
+        page.addWidget(_trait())
 
-        corps.addWidget(_texte(
-            "<p align='justify'>Le format et les symboles des ouvrages viennent de Flash-ANC, "
-            "modèle 1.0 du 30/12/2026, sous Licence Ouverte Etalab 2.0.</p>"
-        ))
-        corps.addWidget(_texte("Auteur : Yoan Laloux · <a href='%s'>LinkedIn</a>" % LINKEDIN))
+        page.addWidget(_liens('<b>%s</b><br><a href="%s#historique">version %s</a>' % (AUTEUR, README, version())))
+        page.addWidget(_badges(("github", DEPOT), ("linkedin", LINKEDIN)))
+        page.addWidget(_trait())
 
-        boutons = QHBoxLayout()
         documentation = QPushButton("Documentation (README)")
         documentation.setToolTip(README)
         documentation.setAutoDefault(False)
         documentation.clicked.connect(lambda _coche=False: ouvrir(README))
         fermer = QPushButton("Fermer")
         fermer.setDefault(True)
-        fermer.clicked.connect(self.reject)
-        boutons.addWidget(documentation)
+        fermer.setFixedWidth(100)
+        fermer.clicked.connect(self.accept)
+        boutons = QHBoxLayout()
         boutons.addStretch()
+        boutons.addWidget(documentation)
         boutons.addWidget(fermer)
-        corps.addSpacing(4)
-        corps.addLayout(boutons)
+        boutons.addStretch()
+        page.addLayout(boutons)
 
+        # hauteur exacte pour la largeur imposée (le sizeHint la surestime)
         self.ensurePolished()
-        self.setFixedSize(LARGEUR, page.totalHeightForWidth(LARGEUR))
+        self.resize(LARGEUR, page.totalHeightForWidth(LARGEUR))

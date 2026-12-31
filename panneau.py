@@ -8,7 +8,7 @@ from pathlib import Path
 from qgis.PyQt.QtCore import QEvent, QPoint, QRectF, QSize, Qt, QTimer, pyqtSignal
 from qgis.PyQt.QtGui import QColor, QCursor, QIcon, QPainter, QPalette, QPen, QPixmap
 from qgis.PyQt.QtSvg import QSvgRenderer
-from qgis.PyQt.QtWidgets import (QAbstractButton, QButtonGroup, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFrame, QGridLayout, QHBoxLayout, QLabel,
+from qgis.PyQt.QtWidgets import (QTabWidget, QSpinBox, QGroupBox, QAbstractButton, QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDockWidget, QFrame, QGridLayout, QHBoxLayout, QLabel,
                                  QLineEdit, QMenu, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea, QSizePolicy, QStackedWidget, QToolButton, QVBoxLayout, QWidget)
 
 from .catalogue import AUTOUR, CONDUITE, ETATS, FAMILLES, LISTES, METIERS, RECENTES, REDACTEUR, etat_de, libelle as libelle_de, phrase_signature, type_de, types_de, valeurs_etat
@@ -71,7 +71,45 @@ QPushButton#imprimer:disabled { background: transparent; color: $bord; border-co
 QPushButton#lien { border: none; background: none; color: $encre; text-decoration: underline; padding: 0 2px; }
 QPushButton#lien:disabled { color: $bord; }
 QLineEdit[faux="true"] { border: 2px solid #d32f2f; }
+QFrame#projet { background: #2a6a9e; border-radius: 6px; }
+QLabel#titre_projet, QLabel#nom_projet, QLabel#titre_echange { color: white; background: transparent; }
+QLabel#nom_projet { font-weight: bold; }
+QLabel#titre_projet, QLabel#titre_echange, QLabel#titre_filiere { font-size: 8pt; }
+QToolButton[bande="true"] { border: 1px solid rgba(255, 255, 255, 120); border-radius: 4px; background: transparent; color: white; padding: 0; }
+QToolButton[bande="true"]:hover { border-color: white; background: rgba(255, 255, 255, 40); }
+QToolButton[bande="true"][legende="true"] { padding: 3px 2px; font-size: 8pt; }
+QToolButton[bande="true"]:disabled { color: rgba(255, 255, 255, 100); border-color: rgba(255, 255, 255, 50); }
+QToolButton#plus { border: none; }
+QPushButton#fiche { padding: 2px 8px; }
+QPushButton#fiche:disabled { color: $bord; }
+QFrame#filiere { background: $fond; border: 1px solid $bord; border-radius: 6px; }
 """
+
+
+BLEU = "#2a6a9e"      # la couleur de SchémANC : celle de son icône
+# Icônes colorées pâles : claires sur le bandeau bleu, plus soutenues sur le fond clair des outils.
+PALES_BANDE = {"nouveau_projet": "#c4f0c8", "charger_projet": "#ffe4a3", "importer": "#bfe2ff", "exporter": "#ffc9bd"}
+PALES = {"selection": "#74a7e0", "filiere": "#7fc08a", "ouvrage": "#e8ab68", "conduite": "#e08b8b", "modifier": "#ad93d6", "effacer": "#e290ab",
+         "annuler": "#8fa9bd", "retablir": "#8fa9bd", "fiche": "#74a7e0"}
+
+
+def _icone_teinte(fichier, couleur, coche=None):
+    """Icône SVG repeinte : « couleur » au repos, « coche » quand le bouton est enfoncé, voilée quand il est grisé. None si le fichier manque."""
+    rendu = QSvgRenderer(str(fichier)) if fichier.is_file() else None
+    if rendu is None or not rendu.isValid():
+        return None
+    icone = QIcon()
+    for teinte, mode, etat in ((couleur, QIcon.Mode.Normal, QIcon.State.Off), (coche or couleur, QIcon.Mode.Normal, QIcon.State.On),
+                               (_voile(couleur, 90), QIcon.Mode.Disabled, QIcon.State.Off)):
+        image = QPixmap(48, 48)
+        image.fill(Qt.GlobalColor.transparent)
+        p = QPainter(image)
+        rendu.render(p)
+        p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        p.fillRect(image.rect(), QColor(teinte))
+        p.end()
+        icone.addPixmap(image, mode, etat)
+    return icone
 
 
 def _voile(couleur, opacite):
@@ -305,6 +343,28 @@ class Liste(QComboBox):
             for code, libelle in paires:
                 self.addItem(libelle, code)
         self.setCurrentIndex([c for c, _l in paires].index(valeur))
+
+
+class NomCoupe(QLabel):
+    """Nom sur une ligne : coupé au milieu par « … » quand la place manque."""
+
+    def __init__(self):
+        super().__init__()
+        self._plein = ""
+        self.setTextFormat(Qt.TextFormat.PlainText)
+        self.setMinimumWidth(1)
+        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
+
+    def poser(self, texte):
+        self._plein = texte
+        self._couper()
+
+    def resizeEvent(self, e):
+        super().resizeEvent(e)
+        self._couper()
+
+    def _couper(self):
+        self.setText(self.fontMetrics().elidedText(self._plein, Qt.TextElideMode.ElideMiddle, max(self.width() - 2, 1)))
 
 
 class Long(QPlainTextEdit):
@@ -580,44 +640,128 @@ class Panneau(QDockWidget):
             self._activer()
 
     # ------------------------------------------------------------ construction
+    def _bloc(self, nom, titre):
+        """Cadre titré : (cadre, sa colonne)."""
+        cadre = QFrame()
+        cadre.setObjectName(nom)
+        col = QVBoxLayout(cadre)
+        col.setContentsMargins(8, 5, 8, 7)
+        col.setSpacing(4)
+        entete = QLabel(titre)
+        entete.setObjectName("titre_" + nom)
+        col.addWidget(entete)
+        return cadre, col
+
+    def _icone(self, fichier, bulle, signal=None):
+        """Bouton à icône blanche du bandeau « projet »."""
+        b = QToolButton()
+        b.setIcon(QIcon(str(ICONES / (fichier + ".svg"))))
+        b.setIconSize(QSize(18, 18))
+        b.setFixedSize(28, 28)
+        b.setToolTip(bulle)
+        b.setAccessibleName(bulle)
+        b.setProperty("bande", True)
+        if signal:
+            b.clicked.connect(lambda _=False: self._emettre(signal))
+        return b
+
+    def _legende(self, fichier, texte, bulle, signal):
+        """Bouton du bandeau « projet » : icône pâle, nom dessous."""
+        b = QToolButton()
+        b.setText(texte)
+        b.setToolTip(bulle)
+        b.setAccessibleName(bulle)
+        b.setProperty("bande", True)
+        b.setProperty("legende", True)
+        icone = _icone_teinte(ICONES / (fichier + ".svg"), PALES_BANDE[fichier])
+        if icone:
+            b.setIcon(icone)
+        b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon if icone else Qt.ToolButtonStyle.ToolButtonTextOnly)
+        b.setIconSize(QSize(18, 18))
+        b.setFixedHeight(46)
+        b.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        b.clicked.connect(lambda _=False: self._emettre(signal))
+        return b
+
+    def _bloc_projet(self):
+        """En haut : le nom du fichier de travail et les réglages. Dessous : « Projet » (nouveau, ouvrir) et « Échange » (importer, exporter)."""
+        cadre = QFrame()
+        cadre.setObjectName("projet")
+        col = QVBoxLayout(cadre)
+        col.setContentsMargins(8, 6, 8, 8)
+        col.setSpacing(4)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(4)
+        self.nom_projet = NomCoupe()
+        self.nom_projet.setObjectName("nom_projet")
+        ligne.addWidget(self.nom_projet, 1)
+        self.bouton_reglages = self._icone("reglages", "Réglages : technicien ou initiales, organisme, métier et questions", "reglages")
+        ligne.addWidget(self.bouton_reglages)
+        self.bouton_plus = QToolButton()
+        self.bouton_plus.setObjectName("plus")
+        self.bouton_plus.setText("⋯")
+        self.bouton_plus.setToolTip("Projet, à propos")
+        self.bouton_plus.setProperty("bande", True)
+        self.bouton_plus.setFixedSize(22, 28)
+        self.menu_plus = QMenu(self.bouton_plus)
+        for texte, signal in (("Nouveau projet…", "creer_fichier"), ("Charger un projet…", "ouvrir_fichier"), ("À propos…", "a_propos")):
+            self.menu_plus.addAction(texte).triggered.connect(lambda _=False, s=signal: self._emettre(s))
+        self.bouton_plus.clicked.connect(lambda _=False: self.menu_plus.popup(self.bouton_plus.mapToGlobal(self.bouton_plus.rect().bottomLeft())))
+        ligne.addWidget(self.bouton_plus)
+        col.addLayout(ligne)
+
+        self.bouton_nouveau = self._legende("nouveau_projet", "Nouveau", "Nouveau projet", "creer_fichier")
+        self.bouton_charger = self._legende("charger_projet", "Ouvrir", "Charger un projet", "ouvrir_fichier")
+        self.bouton_importer = self._legende("importer", "Importer", "Importer une filière reçue (GML ou GeoPackage Flash-ANC)", "importer")
+        self.bouton_exporter = self._legende("exporter", "Exporter", "Exporter la filière choisie (GML ou GeoPackage Flash-ANC)", "exporter")
+        groupes = QHBoxLayout()
+        groupes.setSpacing(12)
+        for nom, titre, boutons in (("projet", "PROJET", (self.bouton_nouveau, self.bouton_charger)),
+                                    ("echange", "ÉCHANGE", (self.bouton_importer, self.bouton_exporter))):
+            pile = QVBoxLayout()
+            pile.setSpacing(2)
+            entete = QLabel(titre)
+            entete.setObjectName("titre_" + nom)
+            pile.addWidget(entete)
+            ligne = QHBoxLayout()
+            ligne.setSpacing(4)
+            for b in boutons:
+                ligne.addWidget(b)
+            pile.addLayout(ligne)
+            groupes.addLayout(pile, 1)
+        col.addLayout(groupes)
+        return cadre
+
+    def _bloc_filiere(self):
+        """La filière courante : liste, fiche et résumé."""
+        cadre, col = self._bloc("filiere", "FILIÈRE")
+        self.liste_filieres = Liste()
+        self.liste_filieres.activated.connect(self._choisir_filiere)
+        self.bouton_fiche = self._action("Fiche", "fiche_filiere")
+        self.bouton_fiche.setObjectName("fiche")
+        self.bouton_fiche.setProperty("choix", True)
+        self.bouton_fiche.setFixedHeight(26)
+        self.bouton_fiche.setToolTip("Fiche de la filière : numéro, commune, nature du plan, capacité ; qui a dessiné, et quand")
+        icone = _icone_teinte(ICONES / "fiche.svg", PALES["fiche"])
+        if icone:
+            self.bouton_fiche.setIcon(icone)
+        ligne = QHBoxLayout()
+        ligne.setSpacing(4)
+        ligne.addWidget(self.liste_filieres, 1)
+        ligne.addWidget(self.bouton_fiche)
+        col.addLayout(ligne)
+        self.texte_resume = _texte()
+        col.addWidget(self.texte_resume)
+        return cadre
+
     def _page_dessin(self):
         page = QWidget()
         col = QVBoxLayout(page)
         col.setContentsMargins(6, 6, 6, 6)
         col.setSpacing(5)
 
-        ligne = QHBoxLayout()
-        self.liste_filieres = Liste()
-        self.liste_filieres.activated.connect(self._choisir_filiere)
-        ligne.addWidget(self.liste_filieres, 1)
-        col.addLayout(ligne)
-        ligne = QHBoxLayout()
-        self.bouton_importer = self._action("Importer", "importer")
-        self.bouton_exporter = self._action("Exporter", "exporter")
-        ligne.addWidget(self.bouton_importer)
-        ligne.addWidget(self.bouton_exporter)
-        col.addLayout(ligne)
-        ligne = QHBoxLayout()
-        self.bouton_fiche = self._action("Fiche de la filière", "fiche_filiere")
-        self.bouton_fiche.setToolTip("Numéro, commune, nature du plan, capacité ; qui a dessiné, et quand")
-        self.bouton_reglages = self._action("Réglages", "reglages")
-        self.bouton_reglages.setToolTip("Technicien ou initiales, organisme et métier")
-        ligne.addWidget(self.bouton_fiche)
-        ligne.addWidget(self.bouton_reglages)
-        col.addLayout(ligne)
-        ligne = QHBoxLayout()
-        self.texte_resume = _texte()
-        ligne.addWidget(self.texte_resume, 1)
-        self.bouton_plus = QToolButton()
-        self.bouton_plus.setText("⋯")
-        self.bouton_plus.setToolTip("Fichier, à propos")
-        self.bouton_plus.setAutoRaise(True)
-        self.menu_plus = QMenu(self.bouton_plus)
-        for texte, signal in (("Créer un fichier…", "creer_fichier"), ("Ouvrir un fichier…", "ouvrir_fichier"), ("À propos…", "a_propos")):
-            self.menu_plus.addAction(texte).triggered.connect(lambda _=False, s=signal: self._emettre(s))
-        self.bouton_plus.clicked.connect(lambda _=False: self.menu_plus.popup(self.bouton_plus.mapToGlobal(self.bouton_plus.rect().bottomLeft())))
-        ligne.addWidget(self.bouton_plus)
-        col.addLayout(ligne)
+        col.addWidget(self._bloc_projet())
+        col.addWidget(self._bloc_filiere())
 
         ligne = QHBoxLayout()
         ligne.setSpacing(3)
@@ -720,9 +864,9 @@ class Panneau(QDockWidget):
         col = QVBoxLayout(page)
         col.addStretch(1)
         col.addWidget(_texte("SchémANC", gras=True))
-        col.addWidget(_texte("Le dessin s'enregistre dans un fichier GeoPackage. Créez un fichier, ou ouvrez un fichier déjà commencé."))
-        self.bouton_creer = self._action("Créer un fichier", "creer_fichier")
-        self.bouton_ouvrir = self._action("Ouvrir un fichier", "ouvrir_fichier")
+        col.addWidget(_texte("Le dessin s'enregistre dans un projet SchémANC (un fichier GeoPackage). Créez un projet, ou chargez un projet déjà commencé."))
+        self.bouton_creer = self._action("Nouveau projet", "creer_fichier")
+        self.bouton_ouvrir = self._action("Charger un projet", "ouvrir_fichier")
         col.addWidget(self.bouton_creer)
         col.addWidget(self.bouton_ouvrir)
         col.addStretch(2)
@@ -739,7 +883,9 @@ class Panneau(QDockWidget):
         pal = self.palette()
         encre, accent = pal.color(QPalette.ColorRole.WindowText), pal.color(QPalette.ColorRole.Highlight)
         sur_accent = pal.color(QPalette.ColorRole.HighlightedText)
-        style = STYLE.replace("$bord", "rgba(%d, %d, %d, 90)" % encre.getRgb()[:3]).replace("$encre", encre.name())
+        clair = pal.color(QPalette.ColorRole.Window).lightness() > 128
+        style = STYLE.replace("$fond", "white" if clair else "rgba(%d, %d, %d, 18)" % encre.getRgb()[:3])
+        style = style.replace("$bord", "rgba(%d, %d, %d, 90)" % encre.getRgb()[:3]).replace("$encre", encre.name())
         style = style.replace("$sur_accent", sur_accent.name()).replace("$accent", accent.name())
         if style == self.pages.styleSheet():
             return
@@ -747,28 +893,16 @@ class Panneau(QDockWidget):
         for b in list(self.tuiles.values()) + list(self.lignes.values()):
             b.encre, b.accent = encre, accent
             b.update()
-        self._icones_outils(encre, sur_accent)
+        self._icones_outils(sur_accent)
 
-    def _icones_outils(self, encre, sur_accent):
-        """Icônes des outils, teintées. Fichier absent : le bouton garde son texte."""
+    def _icones_outils(self, sur_accent):
+        """Icônes des outils, colorées pâles, et claires quand l'outil est en cours. Fichier absent : le bouton garde son texte."""
         for nom, b in self.outils.items():
-            fichier = ICONES / (nom + ".svg")
-            rendu = QSvgRenderer(str(fichier)) if fichier.is_file() else None
-            if rendu is None or not rendu.isValid():
+            icone = _icone_teinte(ICONES / (nom + ".svg"), PALES[nom], sur_accent)
+            if icone is None:
                 b.setIcon(QIcon())
                 b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
                 continue
-            icone = QIcon()
-            for couleur, mode, etat in ((encre, QIcon.Mode.Normal, QIcon.State.Off), (sur_accent, QIcon.Mode.Normal, QIcon.State.On),
-                                        (_voile(encre, 90), QIcon.Mode.Disabled, QIcon.State.Off)):
-                image = QPixmap(48, 48)
-                image.fill(Qt.GlobalColor.transparent)
-                p = QPainter(image)
-                rendu.render(p)
-                p.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
-                p.fillRect(image.rect(), couleur)
-                p.end()
-                icone.addPixmap(image, mode, etat)
             b.setIcon(icone)
             b.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly if nom in ("annuler", "retablir") else Qt.ToolButtonStyle.ToolButtonTextBesideIcon if nom in ("modifier", "effacer") else Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
 
@@ -936,6 +1070,11 @@ class Panneau(QDockWidget):
             return CONDUITE, self._type_conduite
         return self._type_ouvrage if self._outil == "ouvrage" else None
 
+    def montrer_projet(self, chemin):
+        """Nom du fichier de travail dans le bandeau ; chemin complet en infobulle."""
+        self.nom_projet.poser(Path(chemin).stem)
+        self.nom_projet.setToolTip(chemin)
+
     def sans_fichier(self, oui):
         with self._sans_signal():
             self.pages.setCurrentIndex(1 if oui else 0)
@@ -982,14 +1121,33 @@ def _encadre(texte):
     return l
 
 
+def _cadre_reglage(titre):
+    """Cadre titré à bordure de couleur, comme dans la configuration de CanaPlan, aux couleurs de SchémANC."""
+    g = QGroupBox(titre)
+    g.setStyleSheet("QGroupBox { border: 2px solid %s; border-radius: 4px; margin-top: 10px; padding-top: 6px; font-weight: bold; } "
+                    "QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: %s; }" % (BLEU, BLEU))
+    return g
+
+
 def demander_reglages(parent, actuels):
-    """{"redacteur", "organisme", "metier"}, ou None si la fenêtre est fermée. actuels : mêmes clés, valeurs vides permises."""
+    """{"redacteur", "organisme", "metier", "questions", "distance"}, ou None si la fenêtre est fermée. actuels : mêmes clés, valeurs vides permises."""
     d = QDialog(parent)
-    d.setWindowTitle("Réglages : qui dessine ?")
-    d.setFixedWidth(420)
+    d.setWindowTitle("Réglages")
+    d.setWindowIcon(QIcon(str(ICONES / "schemanc.svg")))
+    d.setFixedWidth(480)
     col = QVBoxLayout(d)
-    col.addWidget(_texte("SchémANC signe à votre place ce que vous dessinez ou modifiez, avec la date du jour."))
-    grille = QGridLayout()
+    onglets = QTabWidget()
+    col.addWidget(onglets)
+
+    def onglet(titre):
+        page = QWidget()
+        dedans = QVBoxLayout(page)
+        onglets.addTab(page, titre)
+        return dedans
+
+    page = onglet("Technicien")
+    cadre = _cadre_reglage("Qui dessine ?")
+    grille = QGridLayout(cadre)
     grille.setColumnStretch(1, 1)
     nom, organisme, metier = QLineEdit(actuels.get(REDACTEUR) or ""), QLineEdit(actuels.get("organisme") or ""), Liste()
     nom.setObjectName(REDACTEUR)
@@ -998,18 +1156,47 @@ def demander_reglages(parent, actuels):
     organisme.setPlaceholderText("Votre service, votre entreprise, ou Particulier")
     metier.setObjectName("metier")
     metier.remplir(list(METIERS.items()), actuels.get("metier") or None)
-    for i, (texte, w) in enumerate((("Technicien ou initiales", nom), ("Organisme", organisme), ("Métier", metier))):
+    for i, (texte, w) in enumerate((("Technicien ou initiales :", nom), ("Organisme :", organisme), ("Métier :", metier))):
         grille.addWidget(QLabel(texte), i, 0)
         grille.addWidget(w, i, 1)
-    col.addLayout(grille)
-    col.addWidget(_encadre("Le nom ou les initiales restent dans votre fichier et sur le plan imprimé. L'export ne transmet que l'organisme, le métier et la date."))
-    boutons = QDialogButtonBox()
-    boutons.addButton("Annuler", QDialogButtonBox.ButtonRole.RejectRole).setAutoDefault(False)
-    ok = boutons.addButton("Enregistrer", QDialogButtonBox.ButtonRole.AcceptRole)
+    page.addWidget(cadre)
+    page.addWidget(_encadre("Le nom ou les initiales restent dans votre fichier et sur le plan imprimé. L'export ne transmet que l'organisme, le métier et la date."))
+    page.addStretch(1)
+
+    page = onglet("Avertissement")
+    cadre = _cadre_reglage("Filière proche")
+    grille = QGridLayout(cadre)
+    grille.setColumnStretch(1, 1)
+    questions = QCheckBox("Me demander : nouvelle filière ou existante ?")
+    questions.setObjectName("questions")
+    questions.setChecked(actuels.get("questions", True))
+    distance = QSpinBox()
+    distance.setObjectName("distance")
+    distance.setRange(1, 5000)
+    distance.setSuffix(" m")
+    distance.setValue(actuels.get("distance") or 300)
+    distance.setEnabled(questions.isChecked())
+    questions.toggled.connect(distance.setEnabled)
+    grille.addWidget(questions, 0, 0, 1, 2)
+    grille.addWidget(QLabel("Distance :"), 1, 0)
+    grille.addWidget(distance, 1, 1)
+    page.addWidget(cadre)
+    page.addWidget(_encadre("La question vient quand vous dessinez plus loin que cette distance de la filière en cours, "
+                            "ou placez une filière plus près que cette distance d'une autre."))
+    page.addStretch(1)
+
+    bas = QHBoxLayout()
+
+    def a_propos():
+        from .a_propos import FenetreAPropos
+        FenetreAPropos(d).exec()
+    bas.addWidget(_bouton("À propos", a_propos))
+    bas.addStretch(1)
+    ok = _bouton("Enregistrer", d.accept)
     ok.setDefault(True)
-    boutons.accepted.connect(d.accept)
-    boutons.rejected.connect(d.reject)
-    col.addWidget(boutons)
+    bas.addWidget(ok)
+    bas.addWidget(_bouton("Annuler", d.reject))
+    col.addLayout(bas)
 
     def juger(*_a):
         ok.setEnabled(bool(nom.text().strip() and organisme.text().strip() and metier.currentData()))
@@ -1019,7 +1206,10 @@ def demander_reglages(parent, actuels):
     juger()
     oui = d.exec()
     d.setParent(None)
-    return {REDACTEUR: nom.text().strip(), "organisme": organisme.text().strip(), "metier": metier.currentData()} if oui else None
+    if not oui:
+        return None
+    return {REDACTEUR: nom.text().strip(), "organisme": organisme.text().strip(), "metier": metier.currentData(),
+            "questions": questions.isChecked(), "distance": distance.value()}
 
 
 def demander_export(parent, resume, alertes):
@@ -1102,6 +1292,19 @@ def demander_signer(parent, signature):
     return _choisir(parent, "Filière modifiée", "Cette filière a été modifiée après sa signature%s.\n\n"
                     "La signer à votre nom, à la date du jour ?" % (" (%s)" % signature if signature else ""),
                     [("signer", "Signer et exporter"), ("sans", "Exporter sans signer")], "signer")
+
+
+def demander_loin(parent, numero, metres, voisine, a_cote=0):
+    """"continuer", "voisine", "nouvelle" ou None : on dessine loin de la filière en cours. voisine : numéro d'une filière proche du point, ou None ; a_cote : sa distance."""
+    boutons = [("continuer", "Continuer sur %s" % numero)] + ([("voisine", "Modifier %s" % voisine)] if voisine else []) + [("nouvelle", "Nouvelle filière")]
+    return _choisir(parent, "Loin de la filière", "Vous dessinez à %d m de la filière %s.%s\n\nQue voulez-vous faire ?\n\nCette question se désactive dans les réglages."
+                    % (metres, numero, "\nLa filière %s est à %d m de ce point." % (voisine, a_cote) if voisine else ""), boutons, "nouvelle")
+
+
+def demander_pres(parent, numero, metres):
+    """"modifier", "nouvelle" ou None : la nouvelle filière serait placée près d'une autre."""
+    return _choisir(parent, "Filière proche", "La filière %s est à %d m de cet emplacement.\n\nVoulez-vous la modifier, ou créer une nouvelle filière ?"
+                    "\n\nCette question se désactive dans les réglages." % (numero, metres), [("modifier", "Modifier %s" % numero), ("nouvelle", "Nouvelle filière")], "nouvelle")
 
 
 def montrer_notes(parent, titre, notes):

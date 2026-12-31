@@ -9,7 +9,7 @@
 [![Licence](https://img.shields.io/badge/licence-GPL%20v3-orange)](LICENSE)
 [![Compatible Flash-ANC 1.0](https://img.shields.io/badge/Flash--ANC%201.0-compatible-00A58F)](https://github.com/Cartoyoyo/Flash-ANC)
 
-[À quoi ça sert](#à-quoi-ça-sert) · [Installation](#installation) · [Première filière](#première-filière) · [Ouvrages et conduites](#ouvrages-et-conduites) · [Échanger](#échanger-une-filière) · [English](#english)
+[À quoi ça sert](#à-quoi-ça-sert) · [Installation](#installation) · [Première filière](#première-filière) · [Réglages](#les-réglages) · [Ouvrages et conduites](#ouvrages-et-conduites) · [Échanger](#échanger-une-filière) · [English](#english)
 
 </div>
 
@@ -38,7 +38,9 @@ Chaque ouvrage est un **symbole standardisé**, vu de dessus, que vous posez sur
 
 - ✅ **Une bibliothèque métier complète :** 67 ouvrages (prétraitement, traitement, dispositifs agréés, regards, évacuation, ventilation) et 11 conduites, avec le sens d'écoulement. [Voir la liste](#ouvrages-et-conduites).
 - ✅ **Un dessin fluide :** les conduites s'accrochent aux entrées et aux sorties, ou en piquage sur une autre conduite. Elles suivent les ouvrages que vous déplacez ou tournez, et se coupent toutes seules quand vous insérez un ouvrage dessus. Un seul Ctrl+Z annule tout le geste.
-- ✅ **Les fonds de l'IGN :** cadastre, photo aérienne et Plan IGN s'ajoutent si le projet est vide. La commune est trouvée à partir du point cliqué.
+- ✅ **Un panneau clair :** en haut, votre projet (**Nouveau**, **Ouvrir**) et les échanges (**Importer**, **Exporter**) ; en dessous, la filière et le dessin. Le dernier projet revient à l'ouverture du panneau.
+- ✅ **Moins d'erreurs de filière :** si vous dessinez loin de la filière en cours, ou placez une filière près d'une autre, SchémANC [demande](#nouvelle-filière-ou-existante-) s'il faut en créer une nouvelle.
+- ✅ **Les fonds de l'IGN :** cadastre, photo aérienne et Plan IGN s'ajoutent si le projet QGIS est vide. La commune est trouvée à partir du point cliqué.
 - ✅ **Suivi et fiches techniques :** quatre états (supposé, vu, projeté, hors service), une fiche pour chaque ouvrage et chaque conduite, et plusieurs filières dans un seul fichier GeoPackage. Tout ce que vous posez démarre en « Supposé ».
 - ✅ **Des dessins signés :** vous donnez une fois votre nom ou vos initiales, votre organisme et votre métier. SchémANC signe ensuite à votre place, avec la date.
 - ✅ **Un plan PDF à l'échelle :** en A4 paysage ou portrait, avec vos couches affichées dans QGIS, le nord, la barre d'échelle, la source des fonds et une légende limitée aux types présents.
@@ -54,9 +56,22 @@ Il faut QGIS 3.44 ou plus récent, QGIS 4 compris, sans rien d'autre à installe
 | **Relire une filière reçue** | **Imprimer le plan** |
 | ![Filière importée](images/importer.png) | ![Plan au format PDF](images/plan.png) |
 
+| Nouvelle filière ou existante ? | Les réglages |
+|:---:|:---:|
+| ![La question posée loin de la filière en cours](images/question.png) | ![Les deux onglets des réglages](images/reglages.png) |
+
 ## Installation
 
 Il faut QGIS 3.44 ou plus récent, QGIS 4 compris. Aucune autre installation n'est nécessaire.
+
+### Par le gestionnaire d'extensions
+
+1. Dans QGIS, ouvrez *Extensions → Installer/Gérer les extensions → Toutes*.
+2. Cherchez **SchémANC**, puis cliquez **Installer**.
+
+Le gestionnaire installe la version publiée sur [plugins.qgis.org](https://plugins.qgis.org/plugins/SchemANC/). Elle peut être en retard sur ce dépôt.
+
+### Par ce dépôt, pour les dernières nouveautés
 
 1. Téléchargez ce dépôt : bouton **Code**, puis **Download ZIP**.
 2. Décompressez-le et renommez le dossier obtenu en `SchemANC`.
@@ -65,12 +80,21 @@ Il faut QGIS 3.44 ou plus récent, QGIS 4 compris. Aucune autre installation n'e
 
 ## Première filière
 
-1. Dans un projet vide, cliquez l'icône SchémANC, puis **Créer un fichier**. Les couches et les fonds de plan s'ajoutent.
+1. Dans un projet QGIS vide, cliquez l'icône SchémANC, puis **Nouveau projet**. Les couches et les fonds de plan s'ajoutent.
 2. Zoomez sur le lieu, cliquez **Filière**, puis l'emplacement de la filière. Vérifiez la commune et validez.
 3. Avec **Ouvrage**, choisissez un type et cliquez sur la carte.
 4. Avec **Conduite**, cliquez le départ, les coudes, puis l'arrivée, dans le sens de l'eau.
 5. Avec **Sélection**, cliquez un ouvrage pour remplir sa fiche.
 6. Cliquez **Imprimer le plan** ou **Exporter**.
+
+### Nouvelle filière ou existante ?
+
+SchémANC pose la question dans deux cas :
+
+- vous dessinez un ouvrage ou une conduite **loin de la filière en cours** : continuer sur elle, ou créer une nouvelle filière ? Si une autre filière est à côté, il propose aussi de la reprendre ;
+- vous placez une filière **près d'une filière existante** : la modifier, ou en créer une nouvelle ?
+
+La distance est la même pour les deux cas : 300 m au départ. Vous la changez, ou vous coupez la question, dans [les réglages](#les-réglages), onglet **Avertissement**.
 
 ### Gestes et touches
 
@@ -79,6 +103,7 @@ Il faut QGIS 3.44 ou plus récent, QGIS 4 compris. Aucune autre installation n'e
 | Tirer une icône de la palette sur la carte | Poser l'ouvrage à cet endroit |
 | Glisser un ouvrage | Le déplacer, ses conduites suivent |
 | Glisser un ouvrage sur une conduite | L'insérer : il s'aligne, la conduite est coupée et reliée |
+| **Modifier**, avec un objet choisi | Ouvrir sa fiche |
 | **Effacer**, puis un clic | Supprimer l'objet cliqué |
 | **Effacer**, puis un clic sur le rond d'une filière, ou « Effacer toute la filière… » | Supprimer la filière et tout ce qu'elle contient, après confirmation |
 | Glisser le rond violet | Tourner l'ouvrage, de 5° en 5°. Avec Maj : au dixième de degré |
@@ -91,11 +116,12 @@ Il faut QGIS 3.44 ou plus récent, QGIS 4 compris. Aucune autre installation n'e
 | Suppr | Supprimer l'objet choisi |
 | Ctrl+Z, Ctrl+Y | Annuler, rétablir |
 
-## Le fichier de travail
+## Le projet SchémANC
 
-SchémANC enregistre tout dans un fichier GeoPackage que vous créez une fois, avec **Créer un fichier**. Chaque geste y est écrit aussitôt : il n'y a pas de bouton « Enregistrer ».
+SchémANC enregistre tout dans un **projet** : un fichier GeoPackage que vous créez une fois. Ce n'est pas le projet QGIS. Chaque geste y est écrit aussitôt : il n'y a pas de bouton « Enregistrer ».
 
-- Pour en créer un autre ou ouvrir un fichier existant : bouton **⋯** en haut du panneau.
+- Pour en créer un autre ou ouvrir un projet existant : **Nouveau** et **Ouvrir**, en haut du panneau.
+- Le dernier projet ouvert revient à l'ouverture du panneau, si le projet QGIS n'a pas déjà ses couches SchémANC.
 - Les couches se rangent dans le groupe « SchémANC » de QGIS. Elles restent des couches normales, avec leur table d'attributs.
 - Un fichier Flash-ANC 0.1 est mis à niveau à l'ouverture, avec votre accord. Une copie de l'ancien fichier est gardée à côté.
 
@@ -128,17 +154,22 @@ SchémANC enregistre tout dans un fichier GeoPackage que vous créez une fois, a
 **Matériaux des fosses :** béton, polyéthylène, polyester (PRV), maçonné, inconnu.
 **Matériaux des conduites :** PVC, PVC annelé, PE, PP, fonte, acier, grès, terre cuite, béton, fibrociment, inconnu.
 
-**Fiche de la filière :** numéro, commune, nature du plan (schéma indicatif ou plan de récolement), capacité en EH.
+**Fiche de la filière** (bouton **Fiche**, à côté de la liste des filières) : numéro, commune, nature du plan (schéma indicatif ou plan de récolement), capacité en EH.
 
-### Les métiers
+## Les réglages
 
-Dans **Réglages**, vous choisissez votre métier parmi 13 : SPANC, délégataire de service public, bureau d'études, architecte ou maître d'œuvre, constructeur, installateur, fabricant, entretien ou vidange, géomètre, collectivité, particulier, prestataire, autre.
+Ils s'ouvrent avec le bouton en haut du panneau, ou par *Extensions → SchémANC → Réglages…*. Le bouton **À propos** est en bas de la fenêtre.
+
+- **Onglet Technicien :** votre nom ou vos initiales, votre organisme et votre métier.
+- **Onglet Avertissement :** la question « nouvelle filière ou existante ? » (case à cocher) et sa distance.
+
+Les 13 métiers : SPANC, délégataire de service public, bureau d'études, architecte ou maître d'œuvre, constructeur, installateur, fabricant, entretien ou vidange, géomètre, collectivité, particulier, prestataire, autre.
 
 ## Imprimer le plan
 
 - **Page :** A4 paysage, avec la légende à droite, ou A4 portrait, avec la légende en bas.
 - **Échelle :** automatique, ou au choix 1/50, 1/100, 1/200, 1/250 et 1/500. Un message prévient si le dessin sort de la page.
-- **Contenu :** la filière choisie seulement, sur les couches affichées dans QGIS, avec le nord, la barre d'échelle, la légende, les auteurs et la source des fonds.
+- **Contenu :** la filière choisie seulement, sur les couches affichées dans QGIS, avec le nord, la barre d'échelle, la légende, les auteurs et la source des fonds. Le cadastre est cité « cadastre (DGFiP / IGN) ».
 - **Ensuite :** le PDF enregistré, SchémANC propose d'ouvrir son dossier.
 
 ## Échanger une filière
@@ -182,19 +213,20 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 
 | Version | Date | Contenu |
 |---|---|---|
-| **1.01** | 30/12/2026 | Ventilation et gaine électrique accrochées sur tout le pourtour des dessins, icônes revues, choix à l'import d'une filière de même numéro, signature proposée avant l'export, anciens fichiers Flash-ANC reçus sans rien supprimer de ce qu'ils ne décrivent pas, fichiers d'une version 1.x plus récente jamais refusés |
+| **1.01** | 31/12/2026 | Ventilation et gaine électrique accrochées sur tout le pourtour des dessins, icônes revues, choix à l'import d'une filière de même numéro, signature proposée avant l'export, anciens fichiers Flash-ANC reçus sans rien supprimer de ce qu'ils ne décrivent pas, fichiers d'une version 1.x plus récente jamais refusés, panneau revu (projet et échanges), dernier projet rouvert, question « nouvelle filière ou existante ? » à distance réglable, réglages en deux onglets, fenêtre « À propos » refaite, source du cadastre citée sur le plan |
 | **1.0** | 27/12/2026 | Première version : dessin, fiches, plan PDF, import et export Flash-ANC 1.0 |
 
 ## English
 
 SchémANC is a free QGIS plugin to draw on-site wastewater systems (septic tanks, treatment units, soil infiltration) in France. It is the free implementation of the [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) exchange model. The interface is in French.
 
-- **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure. One Ctrl+Z undoes the whole action.
+- **Panel**: your project (new, open) and the exchanges (import, export) at the top. The last project reopens with the panel.
+- **Draw**: 67 types of structures and 11 types of pipes. Pipes snap to inlets and outlets, and follow when you move a structure. One Ctrl+Z undoes the whole action. When you draw far from the current system, or place a new one close to another, SchémANC asks what to do (300 m by default, adjustable, can be turned off).
 - **Print**: a scaled A4 PDF plan, landscape or portrait, with a legend limited to the types in use.
 - **Describe**: a form for each structure and pipe (volume, material, diameter, invert levels, accuracy), four states, and 13 trades to say who drew the plan.
 - **Exchange**: import and export in the open [Flash-ANC](https://github.com/Cartoyoyo/Flash-ANC) format (GML or GeoPackage). The parcel number and the comments are never exported. SchémANC is **Flash-ANC 1.0 compatible**.
 
-It requires QGIS 3.44 or later, including QGIS 4. To install it, copy this repository as a folder named `SchemANC` into the `python/plugins` folder of your QGIS profile, restart QGIS and enable the plugin.
+It requires QGIS 3.44 or later, including QGIS 4. Install it from the QGIS plugin manager (search for SchémANC). The version on [plugins.qgis.org](https://plugins.qgis.org/plugins/SchemANC/) may be older than this repository: for the latest features, copy this repository as a folder named `SchemANC` into the `python/plugins` folder of your QGIS profile, restart QGIS and enable the plugin.
 
 ## Auteur et licence
 

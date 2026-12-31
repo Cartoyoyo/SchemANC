@@ -272,5 +272,13 @@ while P._en_cours and time.time() - t0 < 20: app.processEvents(); time.sleep(.02
 ok("aucun rendu oublié", not P._en_cours)
 osm = QgsRasterLayer("type=xyz&url=http://127.0.0.1:9/osm/{z}/{x}/{y}.png", "OSM", "wms"); lui = QgsRasterLayer("type=xyz&url=http://127.0.0.1:9/{z}/{x}/{y}.png", "Ortho du département", "wms")
 ok("sources citées", P.credits([osm, lui, osm]) == ["© contributeurs OpenStreetMap", "Ortho du département"], P.credits([osm, lui, osm]))
+ign = lambda couche: QgsRasterLayer("type=xyz&url=https://data.geopf.fr/wmts?LAYER%%3D%s%%26TILEMATRIX%%3D{z}%%26TILECOL%%3D{x}%%26TILEROW%%3D{y}&zmin=0&zmax=19" % couche, couche, "wms")
+cadastre, photo_ = ign("CADASTRALPARCELS.PARCELLAIRE_EXPRESS"), ign("ORTHOIMAGERY.ORTHOPHOTOS")
+for nom, couches, attendu in (("cadastre seul", [cadastre], ["cadastre (DGFiP / IGN)"]), ("photo seule", [photo_], ["© IGN, Géoplateforme"]),
+                              ("cadastre et photo", [cadastre, photo_], ["cadastre (DGFiP / IGN)", "© IGN, Géoplateforme"])):
+    ok("source IGN : " + nom, P.credits(couches) == attendu, P.credits(couches))
+page = P.faire_plan(m, f1, "Commune fictive", [], sources=[cadastre])      # gardée : sinon ses textes sont détruits
+pied = [i.text() for i in page.items() if hasattr(i, "text") and i.text().startswith("Fond")]
+ok("bas de page : le fond est nommé cadastre", pied == ["Fond : cadastre (DGFiP / IGN)"], pied)
 print(Qgis.QGIS_VERSION, "(projet.py : %s)" % ("réel" if VRAI_PROJET else "bouchon"), ":", "%d essai(s) ratés" % len(rates) if rates else "tout est bon")
 sys.stdout.flush(); os._exit(bool(rates))

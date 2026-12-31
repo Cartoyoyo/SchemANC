@@ -10,7 +10,7 @@ from qgis.core import Qgis, QgsApplication, QgsVectorLayer
 from qgis.PyQt.QtCore import QPoint, QPointF, Qt, QTimer
 from qgis.PyQt.QtGui import QColor, QFont, QPalette, QWheelEvent
 from qgis.PyQt.QtTest import QTest
-from qgis.PyQt.QtWidgets import QLabel, QLineEdit, QMainWindow, QPushButton, QStyleFactory, QWidget
+from qgis.PyQt.QtWidgets import QLabel, QLineEdit, QMainWindow, QPushButton, QStyleFactory, QTabWidget, QWidget
 app = QgsApplication([], True); app.initQgis()
 app.setStyle(QStyleFactory.create("Fusion")); app.setFont(QFont("Segoe UI", 9))
 from SchemANC import catalogue as c, gestes as g, panneau as pn
@@ -88,7 +88,16 @@ ok("aucun signal à la construction", pris() == [])
 panneau.sans_fichier(True); capture("01_accueil")
 for b, s in ((panneau.bouton_creer, "creer_fichier"), (panneau.bouton_ouvrir, "ouvrir_fichier")):
     clic(b); ok("accueil : " + s, pris() == [(s,)])
-panneau.sans_fichier(False); panneau.montrer_filieres([], None); panneau.resume("Cliquez « Nouvelle » pour commencer.")
+panneau.sans_fichier(False)
+for b, s in ((panneau.bouton_nouveau, "creer_fichier"), (panneau.bouton_charger, "ouvrir_fichier")):
+    clic(b); ok("bandeau projet : " + b.toolTip(), pris() == [(s,)] and not b.icon().isNull())
+long_ = str(sortie / ("commune_de_saint_quelque_chose_" * 3 + "filieres.gpkg"))
+panneau.montrer_projet(long_); app.processEvents()
+ok("nom de projet long : coupé, chemin complet en infobulle, tient dans 330 px", "…" in panneau.nom_projet.text() and panneau.nom_projet.toolTip() == long_ and etroit("nom long"), panneau.nom_projet.text())
+capture("01_nom_long")
+panneau.montrer_projet(str(sortie / "filieres_anc.gpkg")); app.processEvents()
+ok("nom de projet court : entier", panneau.nom_projet.text() == "filieres_anc", panneau.nom_projet.text())
+panneau.montrer_filieres([], None); panneau.resume("Cliquez « Nouvelle » pour commencer.")
 capture("02_sans_filiere")
 ok("sans filière : outils de dessin gris", not panneau.outils["ouvrage"].isEnabled() and not panneau.bouton_exporter.isEnabled() and panneau.outils["selection"].isEnabled())
 ok("annuler et rétablir gris", not panneau.outils["annuler"].isEnabled() and not panneau.outils["retablir"].isEnabled())
@@ -290,7 +299,19 @@ def regler(d):
     b = bouton(d, "Enregistrer"); ok("réglages : refus sans nom ni métier", not b.isEnabled()); saisir(d.findChild(QWidget, "redacteur"), " S. D. "); ok("réglages : refus sans organisme ni métier", not b.isEnabled())
     l = d.findChild(QWidget, "metier"); ok("réglages : 13 métiers, constructeur et délégataire compris", {"constructeur", "delegataire"} <= {l.itemData(i) for i in range(l.count())} and sum(bool(l.itemData(i)) for i in range(l.count())) == 13, str(l.count()))
     saisir(d.findChild(QWidget, "organisme"), "SPANC fictif"); ok("réglages : refus sans métier", not b.isEnabled()); l = d.findChild(QWidget, "metier"); l.setCurrentIndex(l.findData("spanc")); clic(b)
-ok("réglages : saisie", pendant(lambda: pn.demander_reglages(panneau, {}), voir("20_reglages", regler)) == {"redacteur": "S. D.", "organisme": "SPANC fictif", "metier": "spanc"})
+ok("réglages : saisie", pendant(lambda: pn.demander_reglages(panneau, {}), voir("20_reglages", regler)) == {"redacteur": "S. D.", "organisme": "SPANC fictif", "metier": "spanc", "questions": True, "distance": 300})
+def onglet_avert(d):
+    t = d.findChild(QWidget, "distance"); ok("réglages : la distance suit la case", t.value() == 75 and not t.isEnabled()); d.findChild(QWidget, "questions").setChecked(True); t.setValue(80)
+    d.findChild(QTabWidget).setCurrentIndex(1); capture("20c_reglages_avertissement", d); ok("réglages : « À propos » en bas", bouton(d, "À propos").isVisible())
+    vu = []
+    def fermer_a_propos():
+        a = app.activeModalWidget()
+        if a is None or a is d: QTimer.singleShot(100, fermer_a_propos); return
+        vu.append(type(a).__name__); a.reject()
+    QTimer.singleShot(200, fermer_a_propos); clic(bouton(d, "À propos")); ok("réglages : « À propos » s'ouvre, puis les réglages restent avec la saisie", vu == ["FenetreAPropos"] and d.isVisible() and t.value() == 80, (vu, d.isVisible(), t.value()))
+    clic(bouton(d, "Enregistrer"))
+ok("réglages : distance réglée gardée", pendant(lambda: pn.demander_reglages(panneau, dict(redacteur="S. D.", organisme="SPANC fictif", metier="spanc", questions=False, distance=75)), onglet_avert)["distance"] == 80)
+ok("réglages : case décochée gardée", pendant(lambda: pn.demander_reglages(panneau, dict(redacteur="S. D.", organisme="SPANC fictif", metier="spanc", questions=False)), voir("20b_reglages", lambda d: clic(bouton(d, "Enregistrer"))))["questions"] is False)
 ok("export : Échap = None", pendant(lambda: pn.demander_export(panneau, "9 ouvrages et 9 conduites", []), echap) is None)
 ok("export : GML d'avance", pendant(lambda: pn.demander_export(panneau, "9 ouvrages et 9 conduites, la commune et le métier de celui qui a dessiné", []), voir("21_export", lambda d: clic(bouton(d, "Enregistrer…")))) == "gml")
 alertes = ["La commune est absente ou mal formée.", "Deux conduites ont un bout qui ne touche ni ouvrage ni conduite."] * 4

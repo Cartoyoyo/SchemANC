@@ -59,6 +59,7 @@ class OutilDessin(QgsMapTool):
         self._maison = QIcon(str(Path(__file__).parent / "icones" / "filiere_clair.svg")).pixmap(96, 96)
         self._appui, self._glisse, self._apercu, self._muet, self._pan = None, None, [], False, False
         self.reperes = {}      # {identifiant: position} de toutes les filières
+        self.confirmer = None      # fonction (x, y) : faux, on ne dessine pas là (« nouvelle filière ou existante ? »)
         self._icones, self._cible = {}, None      # _cible : objet sous la souris en mode « effacer »
         self._vers = self._depuis = None
         self.calque = Calque(self)
@@ -224,23 +225,33 @@ class OutilDessin(QgsMapTool):
         return i if d < tol else None
 
     def _poser(self, p, tol):
-        if self.type in TYPES and self.filiere:
-            ops = self._ops_pose(p, tol)
+        """Vrai si l'ouvrage est posé."""
+        if not (self.type in TYPES and self.filiere):
+            return False
+        if self.confirmer and not self.confirmer(*p):
             self._apercu = []
-            self.geste.emit(ops, "Poser : %s" % TYPES[self.type].court, None)
-            self.choisir(next(b["id"] for a, b in ops if a is None))
             self._dire()
+            return False
+        ops = self._ops_pose(p, tol)
+        self._apercu = []
+        self.geste.emit(ops, "Poser : %s" % TYPES[self.type].court, None)
+        self.choisir(next(b["id"] for a, b in ops if a is None))
+        self._dire()
+        return True
 
     def glisser(self, pos, lache):
         """Tuile de la palette tirée sur la carte. pos : point de la carte en pixels, None si la souris est ailleurs. Vrai si l'ouvrage est posé."""
         if self.mode != "ouvrage":
             return False
-        self._apercu = []
+        self._apercu, pose = [], False
         if pos is not None:
             p, tol = self._l93(pos), self._metres()
-            (self._poser if lache else self._survol)(p, tol)
+            if lache:
+                pose = self._poser(p, tol)
+            else:
+                self._survol(p, tol)
         self.redessiner()
-        return lache and pos is not None
+        return pose
 
     def _vise(self, p, tol):
         """Accroche du tracé en cours : sortie d'un ouvrage au départ, entrée à l'arrivée."""
@@ -298,6 +309,8 @@ class OutilDessin(QgsMapTool):
                 self.filiere_visee.emit(self._repere(p, tol))
         elif self.mode == "conduite":
             if self.type in TYPES and self.filiere:
+                if not self._trace and self.confirmer and not self.confirmer(*p):     # demandé au départ : le tracé n'est pas perdu
+                    return
                 a = self._vise(p, tol)
                 self._trace.append(a or {"xy": p})
                 if a and len(self._trace) > 1:
