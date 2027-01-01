@@ -187,6 +187,8 @@ def _defilement(contenu):
 def _dessine_icone(p, chemin, zone):
     """Icône d'ouvrage (SVG) ou trait de conduite (PNG), centrée dans la zone."""
     chemin = str(chemin)
+    if chemin.replace("\\", "/").endswith("traitement/drains.svg"):   # en vignette, le trait resserré des drains est illisible
+        chemin = str(ICONES / "drains_vignette.svg")
     if chemin.endswith(".svg"):
         rendu = QSvgRenderer(chemin)
         if rendu.isValid():

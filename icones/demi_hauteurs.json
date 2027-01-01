@@ -54,7 +54,7 @@
 "anc_traitement/filtre_zeolite": 0.39,
 "anc_traitement/tertre_draine": 0.39,
 "anc_traitement/tertre_infiltration": 0.39,
-"anc_traitement/drains": 0.135,
+"anc_traitement/drains": 0.05,
 "anc_traitement/patte_d_araignee": 0.325,
 "anc_traitement/filtre_epurateur": 0.285,
 "anc_traitement/filtre_epurateur_cheminement": 0.325,
