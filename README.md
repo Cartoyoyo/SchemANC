@@ -4,7 +4,7 @@
 
 **Dessiner une filière d'assainissement non collectif dans QGIS, l'imprimer et l'échanger**
 
-[![Version](https://img.shields.io/badge/version-1.02-blue)](metadata.txt)
+[![Version](https://img.shields.io/badge/version-1.0.2-blue)](metadata.txt)
 [![QGIS](https://img.shields.io/badge/QGIS-3.44%20et%204-green?logo=qgis&logoColor=white)](https://qgis.org)
 [![Licence](https://img.shields.io/badge/licence-GPL%20v3-orange)](LICENSE)
 [![Compatible Flash-ANC 1.0](https://img.shields.io/badge/Flash--ANC%201.0-compatible-00A58F)](https://github.com/Cartoyoyo/Flash-ANC)
@@ -225,7 +225,7 @@ Sans internet, le dessin fonctionne. Il faut alors écrire le code INSEE de la c
 
 | Version | Date | Contenu |
 |---|---|---|
-| **1.02** | 31/12/2026 | Un bout de conduite relié emmène son ouvrage (Maj le détache), bouton « Choisir » pour prendre une filière sur la carte, champs de tranchée réservés aux types concernés |
+| **1.0.2** | 31/12/2026 | Un bout de conduite relié emmène son ouvrage (Maj le détache), bouton « Choisir » pour prendre une filière sur la carte, champs de tranchée réservés aux types concernés |
 | **1.01** | 31/12/2026 | Ventilation et gaine électrique accrochées sur tout le pourtour des dessins, icônes revues, choix à l'import d'une filière de même numéro, signature proposée avant l'export, anciens fichiers Flash-ANC reçus sans rien supprimer de ce qu'ils ne décrivent pas, fichiers d'une version 1.x plus récente jamais refusés, panneau revu (projet et échanges), dernier projet rouvert, question « nouvelle filière ou existante ? » à distance réglable, réglages en deux onglets, fenêtre « À propos » refaite, source du cadastre citée sur le plan |
 | **1.0** | 27/12/2026 | Première version : dessin, fiches, plan PDF, import et export Flash-ANC 1.0 |
 
